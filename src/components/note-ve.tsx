@@ -1,12 +1,12 @@
 'use client'
 import { Eraser, Save } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { docNote, nhoCongTy, themVe, xoaVe } from '@/app/actions/ve'
 import { chuaToiGioNote, dong as dongChu, has, hienSo, homNay, ngayVN, quaHanNote, tien, tinhTien, type Loi, type VeNhap } from '@/lib/co-ban'
 import type { CachLuu, KetQuaLuu } from '@/lib/ket-qua'
 import type { GoiY } from '@/server/ve'
 import { rung } from './chuyen-dong'
 import { CacO, KhungChuaLuu, tuTinh, useTiGia, type Truong } from './form-ve'
+import { docNote, nhoCongTy, themVe, xoaVe } from './goi'
 import { HopThoai, MoRa, NutChep, XacNhan, useBao, type TayHop } from './khung'
 import { OGoiY, ONgay } from './o-chon'
 

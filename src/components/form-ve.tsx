@@ -1,9 +1,9 @@
 'use client'
 import { useId, useRef, type ReactNode } from 'react'
-import { tiGia } from '@/app/actions/ve'
 import { LOAI_VE, hienSo, ngayVN, tinhTien, type Loi, type VeNhap } from '@/lib/co-ban'
 import type { CachLuu, KetQuaLuu } from '@/lib/ket-qua'
 import type { GoiY } from '@/server/ve'
+import { tiGia } from './goi'
 import { OChon, OGoiY, ONgay, mucTu } from './o-chon'
 
 export type Truong = keyof VeNhap

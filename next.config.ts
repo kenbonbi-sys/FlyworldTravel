@@ -1,4 +1,11 @@
+import { createHash } from 'node:crypto'
 import type { NextConfig } from 'next'
+
+/**
+ * Mã của từng lệnh server tính từ khóa này. Next tự sinh khóa mới khi build, nên cứ cập nhật web là trang đang mở sẵn
+ * của nhân viên gọi nhầm mã cũ và bấm nút nào cũng hỏng. Lấy khóa từ chuỗi database (bí mật, ít đổi) để các bản dùng chung mã.
+ */
+if (process.env.DATABASE_URL) process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY ??= createHash('sha256').update(`lenh-server|${process.env.DATABASE_URL}`).digest('base64')
 
 const config: NextConfig = {
   // Đọc và ghi Excel chạy trong Node, không gói vào bundle

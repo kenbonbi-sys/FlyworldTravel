@@ -1,11 +1,11 @@
 'use client'
 import { Save, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { khoiPhucVe, layVe, suaVe, xoaVe } from '@/app/actions/ve'
 import type { VeNhap } from '@/lib/co-ban'
 import type { CachLuu, KetQuaLuu } from '@/lib/ket-qua'
 import type { GoiY } from '@/server/ve'
 import { CacO, KhungChuaLuu, tuTinh, useTiGia, type Truong } from './form-ve'
+import { khoiPhucVe, layVe, suaVe, xoaVe } from './goi'
 import { HopThoai, XacNhan, useBao, type TayHop } from './khung'
 import { XuongForm } from './xuong'
 

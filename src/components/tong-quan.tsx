@@ -1,9 +1,9 @@
 'use client'
 import { ArrowRight, Check, Save, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { luuChiPhi, thuTien, xoaChiPhi, xoaThu } from '@/app/actions/quan-ly'
 import { LOAI_CHI_PHI, hienSo, ngayVN, tenKy, tien, tinhTien } from '@/lib/co-ban'
 import type { ChiPhi, CongTyNo, LanThu } from '@/server/bao-cao'
+import { luuChiPhi, thuTien, xoaChiPhi, xoaThu } from './goi'
 import { HopThoai, NutChep, XacNhan, useBao, type TayHop } from './khung'
 import { useLoc } from './man-ve'
 import { OChon, ONgay, mucTu } from './o-chon'
@@ -181,6 +181,7 @@ function SuaChiPhi({ x, tu, ngayMoi, dong }: { x: ChiPhi | null; tu: Element; ng
         <form className="doc" onSubmit={async e => {
           e.preventDefault()
           const f = new FormData(e.currentTarget)
+          datLoi('')
           datDang(true)
           const r = await luuChiPhi(x?.id ?? null, { ngay, loai, noiDung: String(f.get('nd') ?? ''), soTien: String(f.get('tien') ?? '') })
           datDang(false)

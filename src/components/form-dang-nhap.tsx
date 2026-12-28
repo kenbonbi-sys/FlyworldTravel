@@ -1,8 +1,8 @@
 'use client'
 import { Eye, EyeOff } from 'lucide-react'
 import { useActionState, useEffect, useRef, useState } from 'react'
-import { dangNhap } from '@/app/actions/tai-khoan'
 import { rung } from './chuyen-dong'
+import { dangNhap } from './goi'
 
 export function FormDangNhap() {
   const [kq, gui, dang] = useActionState(dangNhap, { loi: '' })

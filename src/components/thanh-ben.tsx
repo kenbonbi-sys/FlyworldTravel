@@ -4,9 +4,9 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync, useFormStatus } from 'react-dom'
-import { dangXuat, doiMatKhau } from '@/app/actions/tai-khoan'
 import { TEN_VAI_TRO, type VaiTro } from '@/lib/co-ban'
 import type { Nen } from '@/server/giao-dien'
+import { dangXuat, doiMatKhau } from './goi'
 import { HopThoai, useBao, type TayHop } from './khung'
 
 // Nhớ bằng cookie để server vẽ đúng ngay từ đầu. Xem src/server/giao-dien.ts
@@ -233,6 +233,7 @@ function DoiMatKhau({ tenDangNhap, dong }: { tenDangNhap: string; dong: () => vo
           const f = new FormData(e.currentTarget)
           const moi = String(f.get('moi'))
           if (moi !== f.get('lai')) return datLoi('Hai lần gõ mật khẩu mới chưa giống nhau.')
+          datLoi('')
           datDang(true)
           const kq = await doiMatKhau(String(f.get('cu')), moi)
           datDang(false)

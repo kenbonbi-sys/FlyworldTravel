@@ -1,8 +1,8 @@
 'use client'
 import { useState } from 'react'
-import { datLaiMatKhau, doiVaiTro, khoaMo, taoTaiKhoan } from '@/app/actions/tai-khoan'
 import { TEN_VAI_TRO, homNay, ngayVN, tenDangNhapTu, type VaiTro } from '@/lib/co-ban'
 import type { TaiKhoan } from '@/server/tai-khoan'
+import { datLaiMatKhau, doiVaiTro, khoaMo, taoTaiKhoan } from './goi'
 import { NutChep, XacNhan, useBao } from './khung'
 import { OChon } from './o-chon'
 
