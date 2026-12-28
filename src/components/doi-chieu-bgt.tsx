@@ -8,9 +8,10 @@ import { tenKhachBangKe } from '@/lib/doi-chieu'
 import type { TomTatBangKe, khoangNgay, soNgay } from '@/server/bang-ke'
 import type { XemSo } from '@/server/so-cong-no'
 import type { GoiY } from '@/server/ve'
-import { XacNhan, useBao } from './khung'
+import { MoRa, XacNhan, useBao } from './khung'
 import { useLoc } from './man-ve'
-import { SuaVe } from './sua-ve'
+import { OChon } from './o-chon'
+import { SuaVe, type MoSua } from './sua-ve'
 import { XuongODem } from './xuong'
 
 type Muc = 'chua' | 'lech' | 'phi'
@@ -25,7 +26,7 @@ export function DoiChieuBgt(p: {
   const [kqNap, datKqNap] = useState('')
   const [cho, datCho] = useState<{ file: File; so: XemSo } | null>(null)
   const [mo, datMo] = useState<Muc | ''>('')
-  const [sua, datSua] = useState<number | null>(null)
+  const [sua, datSua] = useState<MoSua | null>(null)
   const { khoang, ngay, kq } = p
 
   const guiFile = async (f: File | undefined, xacNhan = false) => {
@@ -74,11 +75,7 @@ export function DoiChieuBgt(p: {
         <div className={dang ? 'khoi dang-tai' : 'khoi'}>
           <div className="so-ngay">
             <button className="vien" aria-label="Ngày trước" disabled={ngay <= khoang.tu} onClick={() => dat({ ngay: khoang.ngay[khoang.ngay.findIndex(x => x.ngay === ngay) + 1]?.ngay ?? ngay })}>‹</button>
-            <label>So với BGT ngày
-              <select value={ngay} onChange={e => dat({ ngay: e.target.value })}>
-                {khoang.ngay.map(x => <option key={x.ngay} value={x.ngay}>{ngayVN(x.ngay)}{x.thieu ? `, chưa note ${x.thieu}` : ''}</option>)}
-              </select>
-            </label>
+            <OChon nhan="So với BGT ngày" gt={ngay} ds={khoang.ngay.map(x => ({ v: x.ngay, t: ngayVN(x.ngay) + (x.thieu ? `, chưa note ${x.thieu}` : '') }))} doi={v => dat({ ngay: v })} />
             <button className="vien" aria-label="Ngày sau" disabled={ngay >= khoang.den} onClick={() => dat({ ngay: khoang.ngay[khoang.ngay.findIndex(x => x.ngay === ngay) - 1]?.ngay ?? ngay })}>›</button>
           </div>
           {cham ? <XuongODem /> : <div className="o-dem">
@@ -113,7 +110,7 @@ export function DoiChieuBgt(p: {
                       <span key={i} className="phu">{e.nhan}: ghi {e.ghi.replace(/\n/g, ', ') || 'trống'}, {/^BGT /.test(e.bgt) ? '' : 'BGT '}<b>{e.bgt.replace(/\n/g, ', ')}</b></span>
                     ))}
                   </p>
-                  <button className="nho" onClick={() => datSua(v.id)}>Sửa</button>
+                  <button className="nho" onClick={e => datSua({ id: v.id, tu: e.currentTarget })}>Sửa</button>
                   {v.dc_trang_thai === 'lech' && v.dc_phai_tra != null && (
                     <button className="nho" disabled={duyet != null} aria-busy={duyet === v.id} title="Giữ thông tin trên web, giá phải trả lấy theo BGT" onClick={async () => {
                       datDuyet(v.id)
@@ -133,8 +130,7 @@ export function DoiChieuBgt(p: {
       )}
 
       {p.bangKe.length > 0 && (
-        <details style={{ marginTop: 6 }}>
-          <summary>Công nợ của mình với BGT theo từng bảng kê</summary>
+        <MoRa nhan="Công nợ của mình với BGT theo từng bảng kê">
           <table className="xep">
             <thead><tr><th>Tháng</th><th>Từ, đến</th><th className="p">Nợ đầu kỳ</th><th className="p">Tiền vé</th><th className="p">Phí khác</th><th className="p">Đã trả BGT</th><th className="p">Nợ cuối kỳ</th><th>Nạp</th></tr></thead>
             <tbody>
@@ -152,7 +148,7 @@ export function DoiChieuBgt(p: {
               ))}
             </tbody>
           </table>
-        </details>
+        </MoRa>
       )}
       {cho && (
         <XacNhan hoi={`Nhập ${cho.so.tong} vé từ sổ công nợ?`} nut={cho.so.moi || cho.so.themO ? 'Nhập vào app' : 'Đóng'} khong="Thôi" dong={() => datCho(null)}
@@ -168,7 +164,7 @@ export function DoiChieuBgt(p: {
           </tbody></table>
         </XacNhan>
       )}
-      {sua != null && <SuaVe key={sua} id={sua} goiY={p.goiY} dong={() => datSua(null)} />}
+      {sua && <SuaVe key={sua.id} {...sua} goiY={p.goiY} dong={() => datSua(null)} />}
     </section>
   )
 }

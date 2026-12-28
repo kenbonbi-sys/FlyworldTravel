@@ -1,11 +1,14 @@
 'use client'
+import { Eraser, Save } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { docNote, nhoCongTy, themVe, xoaVe } from '@/app/actions/ve'
 import { chuaToiGioNote, dong as dongChu, has, hienSo, homNay, ngayVN, quaHanNote, tien, tinhTien, type Loi, type VeNhap } from '@/lib/co-ban'
 import type { CachLuu, KetQuaLuu } from '@/lib/ket-qua'
 import type { GoiY } from '@/server/ve'
+import { rung } from './chuyen-dong'
 import { CacO, KhungChuaLuu, tuTinh, useTiGia, type Truong } from './form-ve'
-import { HopThoai, useBao } from './khung'
+import { HopThoai, MoRa, XacNhan, useBao, type TayHop } from './khung'
+import { OGoiY, ONgay } from './o-chon'
 
 const MAU = `CÔNG TY - người đặt - giá 1 khách (tên mình)
 Đoạn vé BGT dán ở dưới
@@ -35,7 +38,7 @@ function conThieu(v: VeNhap): Truong[] {
 }
 export type MoiVao = { luot: number; nhap: VeNhap } | null
 
-export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenToi: string; moiVao: MoiVao; moVe: (id: number) => void; daLuu: (ngay: string) => void }) {
+export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenToi: string; moiVao: MoiVao; moVe: (id: number, tu: Element) => void; daLuu: (ngay: string) => void }) {
   const bao = useBao()
   const trang: VeNhap = { loai: 'Đã xuất', booker: tenToi }
   const [chu, datChu] = useState('')
@@ -48,17 +51,20 @@ export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenT
   const [nhieu, datNhieu] = useState<{ ve: VeNhap[]; tong: number; boQua: number; thieuCode: number } | null>(null)
   const [viec, datViec] = useState<'' | 'doc' | 'luu'>('')
   const dang = viec !== ''
-  const [moMau, datMoMau] = useState(false)
+  const [trong, datTrong] = useState(false)
+  const [hoiXoa, datHoiXoa] = useState(false)
   const khung = useRef<HTMLFormElement>(null)
   const oDan = useRef<HTMLTextAreaElement>(null)
   const { tay, lay } = useTiGia(datV)
+  /** Phần vừa xóa, giữ lại để bấm Hoàn tác */
+  const cu = useRef<{ v: VeNhap; chu: string; tach: boolean }>(null)
   const thieu = soat ? new Set(conThieu(v)) : undefined
 
   const nhacThieu = (n: VeNhap) => {
     const m = conThieu(n)
     datSoat(true)
     setTimeout(() => {
-      const o = m[0] ? khung.current?.querySelector<HTMLElement>(`[data-o="${m[0]}"] :is(input, textarea, select)`) : khung.current?.querySelector<HTMLElement>('button.chinh')
+      const o = m[0] ? khung.current?.querySelector<HTMLElement>(`[data-o="${m[0]}"] :is(input, textarea)`) : khung.current?.querySelector<HTMLElement>('button.chinh')
       o?.focus()
     })
     return m.length ? `Còn thiếu: ${m.map(k => TEN[k]).join(', ')}.` : 'Đủ rồi, bấm Lưu vé.'
@@ -98,6 +104,8 @@ export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenT
   const doc = async () => {
     if (!chu.trim()) {
       datTb('Chưa có note.')
+      datTrong(true)
+      rung(oDan.current)
       return oDan.current?.focus()
     }
     datViec('doc')
@@ -164,41 +172,31 @@ export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenT
     <section className="dai">
       <h2>Note vé mới</h2>
       <div className="khoi">
-        <label>
+        <label className={trong ? 'o-loi' : undefined}>
           Dán note
           <textarea
-            ref={oDan} rows={5} value={chu} placeholder={'HDC VP - Mr An - 11.220 (Lan)\nĐoạn vé BGT'}
-            onChange={e => { datChu(e.target.value); datTb(e.target.value.trim() ? 'Xem lại rồi bấm Xác nhận.' : '') }}
+            ref={oDan} rows={5} value={chu} aria-invalid={trong || undefined} placeholder={'HDC VP - Mr An - 11.220 (Lan)\nĐoạn vé BGT'}
+            onChange={e => { datChu(e.target.value); datTrong(false); datTb(e.target.value.trim() ? 'Xem lại rồi bấm Xác nhận.' : '') }}
+            onBlur={() => datTrong(false)}
             onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); doc() } }}
           />
         </label>
         <div className="hang" style={{ marginTop: 10 }}>
           <button className="chinh" onClick={doc} disabled={dang} aria-busy={viec === 'doc'}>{viec === 'doc' ? 'Đang đọc note' : 'Xác nhận'}</button>
-          <p className="ghi" role="status" style={{ flex: '1 1 240px' }}>{tb}</p>
+          <p className={trong ? 'chu-loi' : 'ghi'} role="status" style={{ flex: '1 1 240px' }}>{tb}</p>
         </div>
-        <details open={moMau} onToggle={e => datMoMau(e.currentTarget.open)}>
-          <summary>Mẫu note</summary>
+        <MoRa nhan="Mẫu note">
           <pre>{MAU}{'\n\n'}{CACH_GHI}</pre>
           <button className="vien" onClick={() => navigator.clipboard.writeText(MAU).then(() => bao('Đã chép mẫu note'), () => bao('Trình duyệt không cho chép.'))}>Chép mẫu</button>
-        </details>
+        </MoRa>
       </div>
 
       <form ref={khung} className="luoi-form" noValidate onSubmit={e => { e.preventDefault(); luu('thuong') }}>
         <CacO v={v} doi={doi} roi={roi} goiY={goiY} thieu={thieu} />
         <label className="rong kiem"><input type="checkbox" checked={tach} onChange={e => doiTach(e.target.checked)} />Tách từng khách, giá là giá 1 khách</label>
         <div className="hang het">
-          <button className="chinh" disabled={dang} aria-busy={viec === 'luu'}>{viec === 'luu' ? 'Đang lưu' : 'Lưu vé'}</button>
-          <button type="button" onClick={() => {
-            const cu = v
-            datV(trang)
-            datKq(null)
-            datTach(false)
-            datSoat(false)
-            datTb('')
-            datTbForm('')
-            tay.current = false
-            bao('Đã xóa trắng form', () => datV(cu))
-          }}>Xóa trắng</button>
+          <button className="chinh" disabled={dang} aria-busy={viec === 'luu'}>{viec !== 'luu' && <Save size={18} aria-hidden="true" />}{viec === 'luu' ? 'Đang lưu' : 'Lưu vé'}</button>
+          <button type="button" onClick={() => datHoiXoa(true)}><Eraser size={18} aria-hidden="true" />Xóa tất cả</button>
           <span className="bao" role="status">{tbForm}</span>
         </div>
         {kq && (
@@ -207,6 +205,33 @@ export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenT
         )}
       </form>
 
+      {hoiXoa && (
+        <XacNhan
+          hoi="Xóa tất cả những gì đang nhập?" nut="Xóa tất cả" khong="Không xóa" bieuTuong={<Eraser size={18} aria-hidden="true" />} xong="Đã xóa xong" dong={() => datHoiXoa(false)}
+          lam={() => {
+            cu.current = { v, chu, tach }
+            datV(trang)
+            datChu('')
+            datKq(null)
+            datTach(false)
+            datSoat(false)
+            datTrong(false)
+            datTb('')
+            datTbForm('')
+            tay.current = false
+          }}
+          sau={() => bao('Đã xóa note và form đang nhập', () => {
+            const c = cu.current
+            if (!c) return
+            tay.current = !!c.v.ti_gia
+            datV(c.v)
+            datChu(c.chu)
+            datTach(c.tach)
+          })}
+        >
+          <p className="ghi" style={{ marginTop: 8 }}>Vé đã lưu vẫn còn nguyên.</p>
+        </XacNhan>
+      )}
       {nhieu && (
         <NhieuBooking {...nhieu} ngay={v.ngay_xuat ?? ''} booker={v.booker ?? ''} goiY={goiY} dong={ngayLuu => {
           datNhieu(null)
@@ -223,6 +248,8 @@ export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenT
 
 function NhieuBooking(p: { ve: VeNhap[]; tong: number; boQua: number; thieuCode: number; ngay: string; booker: string; goiY: GoiY; dong: (ngayLuu?: string) => void }) {
   const bao = useBao()
+  const hop = useRef<TayHop>(null)
+  const ngayLuu = useRef<string>(undefined)
   const [ds, datDs] = useState(p.ve)
   const [ngay, datNgay] = useState(p.ngay)
   const [tg, datTg] = useState('')
@@ -256,17 +283,17 @@ function NhieuBooking(p: { ve: VeNhap[]; tong: number; boQua: number; thieuCode:
     if ('loi' in r) return datTb(r.loi)
     if (!('xong' in r)) return datKq(r)
     bao(r.thongBao, async () => { const k = await xoaVe(r.ids); if ('loi' in k) bao(k.loi) })
-    p.dong(ngay)
+    ngayLuu.current = ngay
+    hop.current?.dong()
   }
-  const idCty = 'nhieu-cong-ty'
   return (
-    <HopThoai dong={() => p.dong()}>
+    <HopThoai ref={hop} x dong={() => p.dong(ngayLuu.current)}>
       <h2>{p.tong} booking trong đoạn dán</h2>
       {p.boQua > 0 && <p className="ghi">{p.boQua} booking đã ghi hoặc đã hủy, bỏ qua.</p>}
       {p.thieuCode > 0 && <p className="bao">{p.thieuCode} note không đọc được code nên chưa có ở đây. Dán riêng từng note đó để ghi.</p>}
       <form onSubmit={e => { e.preventDefault(); luu('thuong') }}>
         <div className="loc">
-          <label>Ngày xuất<input type="date" required value={ngay} onChange={e => { datNgay(e.target.value); datKq(null); layTg(e.target.value) }} /></label>
+          <ONgay nhan="Ngày xuất" batBuoc gt={ngay} doi={d => { datNgay(d); datKq(null); layTg(d) }} />
           {coUsd && <label>Tỉ giá USD<input inputMode="decimal" autoComplete="off" value={tg} onChange={e => datTg(e.target.value)} /></label>}
         </div>
         <table className="xep">
@@ -277,7 +304,7 @@ function NhieuBooking(p: { ve: VeNhap[]; tong: number; boQua: number; thieuCode:
                 <td data-l="Code"><b>{v.code}</b><span className="phu">{v.loai}</span></td>
                 <td data-l="Khách" className="nhieu-dong">{v.hanh_khach}</td>
                 <td data-l="Chặng">{v.chang}<span className="phu">{[ngayVN(v.ngay_di), v.gia_usd && `${v.gia_usd} USD`].filter(Boolean).join(', ')}</span></td>
-                <td data-l="Công ty"><input aria-label={`Công ty ${v.code}`} list={idCty} autoComplete="off" value={v.cong_ty ?? ''} onChange={e => doi(i, 'cong_ty', e.target.value)} /></td>
+                <td data-l="Công ty"><OGoiY aria={`Công ty ${v.code}`} ds={p.goiY.cong_ty} gt={v.cong_ty ?? ''} doi={x => doi(i, 'cong_ty', x)} /></td>
                 <td data-l="Giá bán"><input aria-label={`Giá bán ${v.code}`} inputMode="decimal" autoComplete="off" value={v.gia_ban ?? ''}
                   placeholder={v.gia_usd && tg ? tien(Math.round((tinhTien(v.gia_usd) || 0) * (tinhTien(tg) || 0))) : ''} onChange={e => doi(i, 'gia_ban', e.target.value)} /></td>
                 <td data-l=""><button type="button" className="nho" onClick={() => { datKq(null); datDs(l => l.filter((_, j) => j !== i)) }}>Bỏ</button></td>
@@ -285,7 +312,6 @@ function NhieuBooking(p: { ve: VeNhap[]; tong: number; boQua: number; thieuCode:
             ))}
           </tbody>
         </table>
-        <datalist id={idCty}>{p.goiY.cong_ty.map(c => <option key={c} value={c} />)}</datalist>
         {kq && 'hoi' in kq ? (
           <div className="khung-bao" role="alert" style={{ marginTop: 12 }}>
             <h3>{kq.hoi.khac.length} vé khác bảng kê BGT, chưa lưu</h3>
@@ -295,10 +321,9 @@ function NhieuBooking(p: { ve: VeNhap[]; tong: number; boQua: number; thieuCode:
             <div className="hang"><button type="button" disabled={dang} onClick={() => luu('xac_nhan')}>Xác nhận lưu</button></div>
           </div>
         ) : kq && <div style={{ marginTop: 12 }}><KhungChuaLuu kq={kq} dang={dang} luu={luu} /></div>}
-        <div className="hang cuoi">
-          {ds.length > 0 && <button className="chinh" disabled={dang} aria-busy={dang}>{dang ? 'Đang lưu' : `Lưu ${ds.length} booking`}</button>}
-          <button type="button" onClick={() => p.dong()}>Đóng</button>
-          <span className="ghi" role="status">{tb}</span>
+        <div className="hang chan-hop">
+          <span className="ghi trai" role="status">{tb}</span>
+          {ds.length > 0 && <button className="chinh" disabled={dang} aria-busy={dang}>{!dang && <Save size={18} aria-hidden="true" />}{dang ? 'Đang lưu' : `Lưu ${ds.length} booking`}</button>}
         </div>
       </form>
     </HopThoai>

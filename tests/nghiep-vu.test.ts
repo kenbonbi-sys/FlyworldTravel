@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import * as XLSX from 'xlsx'
 import { fileBangKe } from '../scripts/bang-ke-mau'
 import { docBangKe } from '@/lib/bang-ke'
-import { chuaToiGioNote, chuanCongTy, congThang, homNay, laNgay, quaHanNote, tinhTien } from '@/lib/co-ban'
+import { chuaToiGioNote, chuanCongTy, congThang, docNgay, homNay, laNgay, quaHanNote, tinhTien } from '@/lib/co-ban'
 import { doiChieu, type VeDoiChieu } from '@/lib/doi-chieu'
 import { docSoCongNo } from '@/lib/so-cong-no'
 import { docDoanDan, docNote, type NguCanh } from '@/lib/doc-note'
@@ -16,6 +16,14 @@ it('địa chỉ người gọi chỉ lấy từ header do nơi chạy web tự 
 })
 
 describe('số tiền và ngày', () => {
+  it('đọc ngày gõ tay theo thứ tự ngày, tháng, năm', () => {
+    const nay = '2026-12-29'
+    for (const t of ['27/12/2026', '27-12-26', '27.12.2026', '27122026', '271226', '27/12', '2712', '2026-12-27', ' 27/12/2026 ']) expect(docNgay(t, nay), t).toBe('2026-12-27')
+    expect(docNgay('5/1/2027', nay)).toBe('2027-01-05')
+    // 12/27 là kiểu Mỹ, không đoán ngược. Ngày không có thật cũng bỏ
+    for (const t of ['12/27/2026', '31/02/2026', '32/01/2026', 'mai', '', '27', '27/12/202']) expect(docNgay(t, nay), t).toBeNull()
+  })
+
   it('nhận số có dấu phẩy, dấu chấm và phép tính', () => {
     expect(tinhTien('7,579,000')).toBe(7579000)
     expect(tinhTien('7.579.000')).toBe(7579000)

@@ -61,4 +61,4 @@ export function proxy(req: NextRequest) {
   return ra
 }
 
-export const config = { matcher: '/((?!_next/static|favicon.ico).*)' }
+export const config = { matcher: '/((?!_next/static|favicon.ico|icon.svg|apple-icon.png).*)' }

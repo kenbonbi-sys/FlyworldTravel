@@ -1,5 +1,7 @@
 'use client'
-import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronRight, X } from 'lucide-react'
+import { createContext, use, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { bayRa, bayVe } from './chuyen-dong'
 
 // ───────── Thông báo ngắn ở cuối màn hình, có thể kèm nút Hoàn tác ─────────
 type Bao = (chu: string, hoanTac?: () => void) => void
@@ -31,31 +33,90 @@ export function KhungBao({ children }: { children: ReactNode }) {
   )
 }
 
-/** Hộp thoại dựa trên <dialog> của trình duyệt: tự giữ focus, Esc để đóng */
-export function HopThoai({ dong, hep, children }: { dong: () => void; hep?: boolean; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const d = ref.current!
+/** Gọi để hộp thoại thu lại từ từ rồi mới đóng, thay vì biến mất ngay */
+export type TayHop = { dong: () => void }
+
+/**
+ * Hộp thoại dựa trên <dialog> của trình duyệt: tự giữ focus, Esc để đóng.
+ * tu: nút đã bấm, hộp bay ra từ nút đó và bay về khi đóng. x: có dấu X ở góc trên bên phải.
+ */
+export function HopThoai({ dong, hep, tu, x, ref, children }: { dong: () => void; hep?: boolean; tu?: Element | null; x?: boolean; ref?: Ref<TayHop>; children: ReactNode }) {
+  const hop = useRef<HTMLDialogElement>(null)
+  const dangDong = useRef(false)
+  const dongEm = () => {
+    if (dangDong.current || !hop.current) return
+    dangDong.current = true
+    bayVe(hop.current, tu, dong)
+  }
+  useImperativeHandle(ref, () => ({ dong: dongEm }))
+  useLayoutEffect(() => {
+    const d = hop.current!
     if (!d.open) d.showModal()
+    // Có dấu X thì nó đứng đầu, đừng để con trỏ rơi vào đó: bấm Enter nhầm là mất phần đang gõ
+    const dau = d.querySelector<HTMLElement>('[data-dau]')
+    if (dau) dau.focus()
+    else if (d.querySelector('.nut-x')) d.focus()
+    bayRa(d, tu)
     return () => d.close()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return (
-    <dialog ref={ref} className={hep ? 'hep' : undefined} onCancel={e => { e.preventDefault(); dong() }}>
+    <dialog ref={hop} tabIndex={-1} className={hep ? 'hep' : undefined} onCancel={e => { e.preventDefault(); dongEm() }}>
+      {x && <button type="button" className="nut-x" aria-label="Đóng" onClick={dongEm}><X size={20} aria-hidden="true" /></button>}
       {children}
     </dialog>
   )
 }
 
-export function XacNhan(p: { hoi: string; nut: string; khong?: string; lam: () => Promise<void> | void; dong: () => void; children?: ReactNode }) {
-  const [dang, dat] = useState(false)
+/**
+ * Hỏi lại giữa màn hình. Có xong thì làm xong hiện dấu tick một lúc rồi tự đóng và gọi sau.
+ * lam trả về false nghĩa là không làm được, hộp vẫn mở.
+ */
+export function XacNhan(p: {
+  hoi: string; nut: string; khong?: string; bieuTuong?: ReactNode; xong?: string; lam: () => Promise<void | false> | void | false; dong: () => void; sau?: () => void; children?: ReactNode
+}) {
+  const [buoc, datBuoc] = useState<'hoi' | 'dang' | 'xong'>('hoi')
+  const hop = useRef<TayHop>(null)
+  useEffect(() => {
+    if (buoc !== 'xong') return
+    const t = setTimeout(() => hop.current?.dong(), 1500)
+    return () => clearTimeout(t)
+  }, [buoc])
   return (
-    <HopThoai hep dong={p.dong}>
-      <h2>{p.hoi}</h2>
-      {p.children}
-      <div className="hang cuoi">
-        <button autoFocus onClick={p.dong}>{p.khong ?? 'Không'}</button>
-        <button className="chinh" disabled={dang} aria-busy={dang} onClick={async () => { dat(true); await p.lam(); dat(false) }}>{p.nut}</button>
-      </div>
+    <HopThoai hep ref={hop} dong={() => { p.dong(); if (buoc === 'xong') p.sau?.() }}>
+      {buoc === 'xong' ? (
+        <div className="hop-xong" role="status">
+          <svg viewBox="0 0 72 72" width="84" height="84" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="36" cy="36" r="32" strokeWidth="4" pathLength="1" /><path d="M22 37.5 32 47.5 51 26.5" strokeWidth="5.5" pathLength="1" />
+          </svg>
+          <h2>{p.xong}</h2>
+        </div>
+      ) : (
+        <>
+          <h2>{p.hoi}</h2>
+          {p.children}
+          <div className="hang chan-hop">
+            <button data-dau onClick={() => hop.current?.dong()}>{p.khong ?? 'Không'}</button>
+            <button className="chinh" disabled={buoc === 'dang'} aria-busy={buoc === 'dang'} onClick={async () => {
+              datBuoc('dang')
+              const r = await p.lam()
+              datBuoc(p.xong && r !== false ? 'xong' : 'hoi')
+            }}>{buoc !== 'dang' && p.bieuTuong}{p.nut}</button>
+          </div>
+        </>
+      )}
     </HopThoai>
+  )
+}
+
+/** Bấm để mở thêm nội dung, chiều cao giãn ra từ từ */
+export function MoRa({ nhan, lop, moSan = false, children }: { nhan: string; lop?: string; moSan?: boolean; children: ReactNode }) {
+  const id = useId()
+  const [mo, datMo] = useState(moSan)
+  return (
+    <div className="mo-ra" data-mo={mo ? '' : undefined}>
+      <button type="button" className={lop} aria-expanded={mo} aria-controls={id} onClick={() => datMo(x => !x)}><ChevronRight size={18} aria-hidden="true" />{nhan}</button>
+      <div id={id} className="mo-than" inert={!mo}><div><div className="mo-trong">{children}</div></div></div>
+    </div>
   )
 }

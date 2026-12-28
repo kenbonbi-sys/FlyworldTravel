@@ -7,6 +7,7 @@ import { COT, type DongCongNo, type TongCongNo } from '@/lib/cot-cong-no'
 import { taLoi } from '@/lib/doi-chieu'
 import { useBao } from './khung'
 import { OTim, useLoc } from './man-ve'
+import { OChon, mucTu } from './o-chon'
 import { XuongDong } from './xuong'
 
 export function LuoiCongNo(p: {
@@ -44,20 +45,10 @@ export function LuoiCongNo(p: {
     <section className="dai">
       <h2>Chi tiết từng vé</h2>
       <div className="loc">
-        <label>Tháng
-          <select value={loc.ky} onChange={e => dat({ ky: e.target.value || 'tat-ca', so: '' })}>
-            <option value="">Tất cả</option>
-            {p.cacKy.map(k => <option key={k} value={k}>{tenKy(k)}</option>)}
-          </select>
-        </label>
-        <label>Công ty
-          <select value={loc.nhom} onChange={e => dat({ nhom: e.target.value, so: '' })}>
-            <option value="">Tất cả</option>
-            {p.cacNhom.map(c => <option key={c}>{c}</option>)}
-          </select>
-        </label>
+        <OChon nhan="Tháng" gt={loc.ky} ds={[{ v: '', t: 'Tất cả' }, ...p.cacKy.map(k => ({ v: k, t: tenKy(k) }))]} doi={v => dat({ ky: v || 'tat-ca', so: '' })} />
+        <OChon nhan="Công ty" gt={loc.nhom} ds={[{ v: '', t: 'Tất cả' }, ...mucTu(p.cacNhom)]} doi={v => dat({ nhom: v, so: '' })} />
         <OTim gt={loc.q} nhan="Tìm" goi="Tên, code, số vé, hóa đơn" dat={x => dat({ q: x, so: '' })} />
-        {ve.length > 0 && <a className="nut chinh" href={`/cong-no/excel?${q}`} download><Download size={18} aria-hidden="true" />Tải file Excel</a>}
+        {ve.length > 0 && <a className="nut chinh" href={`/cong-no/excel?${q}`} download><Download size={18} aria-hidden="true" />Xuất file Excel</a>}
       </div>
       <p className="ghi">
         Bấm vào ô để sửa, Enter để lưu, Esc để thôi. <b>{tong.dong} dòng.{tong.chua_lai > 0 && ` ${tong.chua_lai} dòng chưa tính được lãi vì thiếu giá bán hoặc giá phải trả.`}</b>

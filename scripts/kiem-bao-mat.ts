@@ -148,7 +148,7 @@ if (!WEB) {
     const env = g('git log --all --name-only --pretty=format:').split('\n').filter(f => /(^|\/)\.env/.test(f) && !f.endsWith('.env.example'))
     if (env.length) return `đã từng commit ${env[0]}`
     const lo = g('git log --all -p --pretty=format: -- . ":!package-lock.json"')
-      .split('\n').filter(d => d.startsWith('+') && /postgres(ql)?:\/\/[^\s:]+:[^\s@[]+@|sb_secret_\w|eyJ[\w-]{30,}\./.test(d) && !/@(127\.0\.0\.1|localhost|example)|\$\{|RegExp|\\\//.test(d))
+      .split('\n').filter(d => d.startsWith('+') && /postgres(ql)?:\/\/[^\s:]+:[^\s@[]+@|sb_secret_\w|eyJ[\w-]{30,}\./.test(d) && !/@(127\.0\.0\.1|localhost|example)|\/\/a:b@x\.pooler|\$\{|RegExp|\\\//.test(d))
     return !lo.length || `${lo.length} dòng nghi lộ khóa`
   })
   await thu('6.8', 'Không có chỗ nào chèn HTML thô hay chạy chuỗi thành code', 'Nặng', () => {
@@ -166,7 +166,7 @@ if (!WEB) {
     return v.total === 0 || `${v.total} lỗ hổng, ${v.high + v.critical} nặng`
   })
   await thu('4.6', 'Kết nối database kiểm chứng chỉ, không bị nghe lén giữa đường', 'Vừa', () => {
-    const { ssl } = tuyChonKetNoi('postgresql://a:b@x.pooler.supabase.com:6543/postgres')
+    const { ssl } = tuyChonKetNoi('postgresql://a:b@example.pooler.supabase.com:6543/postgres')
     return (ssl && ssl.rejectUnauthorized && ssl.ca.includes('BEGIN CERTIFICATE') && readFileSync('src/server/db.ts', 'utf8').includes('...tuyChonKetNoi(url)')) || "ssl: 'require' chỉ mã hóa, không kiểm máy chủ thật hay giả"
   })
 

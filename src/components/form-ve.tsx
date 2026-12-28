@@ -4,6 +4,7 @@ import { tiGia } from '@/app/actions/ve'
 import { LOAI_VE, hienSo, ngayVN, tinhTien, type Loi, type VeNhap } from '@/lib/co-ban'
 import type { CachLuu, KetQuaLuu } from '@/lib/ket-qua'
 import type { GoiY } from '@/server/ve'
+import { OChon, OGoiY, ONgay, mucTu } from './o-chon'
 
 export type Truong = keyof VeNhap
 type Kieu = 'ngay' | 'loai' | 'chu' | 'tien' | 'doan' | 'rong'
@@ -28,6 +29,7 @@ const O: { k: Truong; ten: string; kieu: Kieu; goiY?: keyof GoiY }[] = [
   { k: 'gia_ban', ten: 'Giá bán', kieu: 'tien' },
   { k: 'ghi_chu', ten: 'Ghi chú', kieu: 'rong' },
 ]
+const CAC_LOAI = mucTu(LOAI_VE)
 const O_CHUYEN: (typeof O)[number] = { k: 'chuyen_bay', ten: 'Chuyến bay và giờ', kieu: 'rong' }
 
 export function CacO(p: { v: VeNhap; doi: (k: Truong, gt: string) => void; roi?: (k: Truong) => void; goiY: GoiY; thieu?: Set<Truong>; coChuyenBay?: boolean }) {
@@ -35,28 +37,25 @@ export function CacO(p: { v: VeNhap; doi: (k: Truong, gt: string) => void; roi?:
   return (
     <>
       {(p.coChuyenBay ? [...O, O_CHUYEN] : O).map(o => {
-        const chung = { id: `${id}-${o.k}`, value: p.v[o.k] ?? '', onBlur: () => p.roi?.(o.k) }
+        const gt = p.v[o.k] ?? ''
+        const roi = () => p.roi?.(o.k)
+        const chung = { id: `${id}-${o.k}`, value: gt, onBlur: roi }
         const lop = [o.kieu === 'doan' || o.kieu === 'rong' ? 'rong' : '', p.thieu?.has(o.k) ? 'thieu' : ''].join(' ').trim()
+        const rieng = { nhan: o.ten, o: o.k, lop, gt, doi: (x: string) => p.doi(o.k, x) }
+        if (o.kieu === 'loai') return <OChon key={o.k} {...rieng} ds={CAC_LOAI} />
+        if (o.kieu === 'ngay') return <ONgay key={o.k} {...rieng} roi={roi} />
+        if (o.goiY) return <OGoiY key={o.k} {...rieng} ds={p.goiY[o.goiY]} roi={roi} />
         return (
           <label key={o.k} className={lop || undefined} data-o={o.k}>
             {o.ten}
-            {o.kieu === 'loai' ? (
-              <select {...chung} onChange={e => p.doi(o.k, e.target.value)}>{LOAI_VE.map(l => <option key={l}>{l}</option>)}</select>
-            ) : o.kieu === 'doan' ? (
+            {o.kieu === 'doan' ? (
               <textarea {...chung} rows={2} placeholder={`Mỗi dòng một ${o.k === 'so_ve' ? 'số vé' : 'khách'}`} onChange={e => p.doi(o.k, e.target.value)} />
             ) : (
-              <input
-                {...chung}
-                type={o.kieu === 'ngay' ? 'date' : 'text'} inputMode={o.kieu === 'tien' ? 'decimal' : undefined} autoComplete="off"
-                list={o.goiY ? `${id}-l-${o.goiY}` : undefined} onChange={e => p.doi(o.k, e.target.value)}
-              />
+              <input {...chung} inputMode={o.kieu === 'tien' ? 'decimal' : undefined} autoComplete="off" onChange={e => p.doi(o.k, e.target.value)} />
             )}
           </label>
         )
       })}
-      {(Object.keys(p.goiY) as (keyof GoiY)[]).map(k => (
-        <datalist key={k} id={`${id}-l-${k}`}>{p.goiY[k].map(x => <option key={x} value={x} />)}</datalist>
-      ))}
     </>
   )
 }
@@ -110,7 +109,7 @@ export function BangKhac({ loi, lay }: { loi: Loi[]; lay?: (e: Loi) => void }) {
 
 /** Khung cam hiện khi chưa lưu được: bị chặn, khác bảng kê BGT, hoặc vé đã ghi rồi */
 export function KhungChuaLuu(p: {
-  kq: KetQuaLuu; dang: boolean; luu: (c: CachLuu) => void; layTheoBgt?: (e: Loi) => void; moVe?: (id: number) => void; nut?: string
+  kq: KetQuaLuu; dang: boolean; luu: (c: CachLuu) => void; layTheoBgt?: (e: Loi) => void; moVe?: (id: number, tu: Element) => void; nut?: string
 }): ReactNode {
   if ('chan' in p.kq)
     return (
@@ -138,7 +137,7 @@ export function KhungChuaLuu(p: {
       {trung.map(b => (
         <p key={b.id}>
           Ngày xuất {ngayVN(b.ngay_xuat)}{b.nguoi && `, ${b.nguoi} ghi`}{' '}
-          {p.moVe && <button type="button" className="nho" onClick={() => p.moVe!(b.id)}>Mở dòng cũ</button>}
+          {p.moVe && <button type="button" className="nho" onClick={e => p.moVe!(b.id, e.currentTarget)}>Mở dòng cũ</button>}
         </p>
       ))}
       {khac.some(k => k.khongCo) && <p>BGT không có vé này. Kiểm tra lại code và số vé.</p>}

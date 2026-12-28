@@ -4,8 +4,10 @@ import { datLaiMatKhau, doiVaiTro, khoaMo, taoTaiKhoan } from '@/app/actions/tai
 import { TEN_VAI_TRO, homNay, ngayVN, tenDangNhapTu, type VaiTro } from '@/lib/co-ban'
 import type { TaiKhoan } from '@/server/tai-khoan'
 import { XacNhan, useBao } from './khung'
+import { OChon } from './o-chon'
 
 const ngay = (d: Date) => ngayVN(homNay(new Date(d).getTime()))
+const QUYEN = (['nhan_vien', 'quan_ly', 'super_admin'] as const).map(v => ({ v, t: TEN_VAI_TRO[v] }))
 type Moi = { ho_ten: string; ten: string; mk: string }
 
 export function QuanLyTaiKhoan({ toi, ds }: { toi: number; ds: TaiKhoan[] }) {
@@ -55,11 +57,7 @@ export function QuanLyTaiKhoan({ toi, ds }: { toi: number; ds: TaiKhoan[] }) {
             <input required minLength={2} maxLength={30} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="han" value={dn}
               onChange={e => datDn(tenDangNhapTu(e.target.value))} />
           </label>
-          <label>Quyền
-            <select value={quyen} onChange={e => datQuyen(e.target.value as VaiTro)}>
-              {(['nhan_vien', 'quan_ly', 'super_admin'] as const).map(v => <option key={v} value={v}>{TEN_VAI_TRO[v]}</option>)}
-            </select>
-          </label>
+          <OChon nhan="Quyền" gt={quyen} ds={QUYEN} doi={v => datQuyen(v as VaiTro)} />
           <button className="chinh" disabled={dang} aria-busy={dang}>Tạo tài khoản</button>
         </form>
         {moi && (
@@ -100,19 +98,14 @@ export function QuanLyTaiKhoan({ toi, ds }: { toi: number; ds: TaiKhoan[] }) {
                 <div className="hang">
                   {!t.khoa && (
                     <>
-                      <select
-                        aria-label={`Quyền của ${t.ho_ten}`} className="nho" style={{ width: 'auto', margin: 0 }} value={t.vai_tro} disabled={dang}
-                        onChange={e => {
-                          const v = e.target.value as VaiTro
-                          datHoi({
-                            cau: `Chuyển ${t.ho_ten} thành ${TEN_VAI_TRO[v]}?`, nut: 'Chuyển',
-                            giai: v === 'nhan_vien' ? 'Người này sẽ không xem được công nợ và báo cáo nữa.' : v === 'quan_ly' ? 'Người này sẽ xem được giá phải trả BGT, công nợ và lãi.' : 'Người này sẽ có toàn quyền, kể cả khóa tài khoản người khác.',
-                            lam: async () => void (await chay(() => doiVaiTro(t.id, v), `Đã chuyển ${t.ho_ten} thành ${TEN_VAI_TRO[v]}`)),
-                          })
-                        }}
-                      >
-                        {(['nhan_vien', 'quan_ly', 'super_admin'] as const).map(v => <option key={v} value={v}>{TEN_VAI_TRO[v]}</option>)}
-                      </select>
+                      <OChon nho aria={`Quyền của ${t.ho_ten}`} gt={t.vai_tro} ds={QUYEN} tat={dang} doi={x => {
+                        const v = x as VaiTro
+                        datHoi({
+                          cau: `Chuyển ${t.ho_ten} thành ${TEN_VAI_TRO[v]}?`, nut: 'Chuyển',
+                          giai: v === 'nhan_vien' ? 'Người này sẽ không xem được công nợ và báo cáo nữa.' : v === 'quan_ly' ? 'Người này sẽ xem được giá phải trả BGT, công nợ và lãi.' : 'Người này sẽ có toàn quyền, kể cả khóa tài khoản người khác.',
+                          lam: async () => void (await chay(() => doiVaiTro(t.id, v), `Đã chuyển ${t.ho_ten} thành ${TEN_VAI_TRO[v]}`)),
+                        })
+                      }} />
                       <button className="nho" disabled={dang} onClick={() => datHoi({
                         cau: `Đặt mật khẩu mới cho ${t.ho_ten}?`, nut: 'Đặt mật khẩu mới', giai: 'Mật khẩu cũ hết dùng được, mọi máy đang đăng nhập sẽ bị thoát.',
                         lam: async () => void (await hienMatKhau(() => datLaiMatKhau(t.id)), scrollTo({ top: 0, behavior: 'smooth' })),

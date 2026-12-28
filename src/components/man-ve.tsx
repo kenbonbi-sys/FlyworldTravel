@@ -6,10 +6,16 @@ import { LOAI_VE, dong, ngayVN, tenKy, tien, type VeNhap } from '@/lib/co-ban'
 import { taLoi, tenKhachBangKe } from '@/lib/doi-chieu'
 import type { VeHien } from '@/lib/ket-qua'
 import type { DongChuaNote, GoiY, LocVe, NgayCoVe } from '@/server/ve'
-import { XacNhan, useBao } from './khung'
+import { MoRa, XacNhan, useBao } from './khung'
 import { NoteVe, type MoiVao } from './note-ve'
-import { SuaVe } from './sua-ve'
+import { OChon, mucTu } from './o-chon'
+import { SuaVe, type MoSua } from './sua-ve'
 import { XuongDong } from './xuong'
+
+const LOC = [
+  { v: '', t: 'Tất cả' }, ...LOAI_VE.map(l => ({ v: `s:${l}`, t: l })),
+  { v: 'x:tre', t: 'Note trễ' }, { v: 'x:cty', t: 'Thiếu công ty' }, { v: 'x:ban', t: 'Thiếu giá bán' }, { v: 'x:lech', t: 'Lệch BGT' },
+]
 
 type P = {
   tenToi: string; goiY: GoiY; loc: LocVe; tatCaNgay: boolean; ngay: NgayCoVe[]
@@ -57,7 +63,7 @@ export function OTim({ gt, nhan, goi, dat }: { gt: string; nhan: string; goi: st
 export function ManVe(p: P) {
   const bao = useBao()
   const { dang, cham, dat } = useLoc()
-  const [sua, datSua] = useState<number | null>(null)
+  const [sua, datSua] = useState<MoSua | null>(null)
   const [tach, datTach] = useState<VeHien | null>(null)
   const [moiVao, datMoiVao] = useState<MoiVao>(null)
   const { loc, ds } = p
@@ -77,7 +83,7 @@ export function ManVe(p: P) {
 
   return (
     <>
-      <NoteVe goiY={p.goiY} tenToi={p.tenToi} moiVao={moiVao} moVe={datSua}
+      <NoteVe goiY={p.goiY} tenToi={p.tenToi} moiVao={moiVao} moVe={(id, tu) => datSua({ id, tu })}
         daLuu={ngay => { if (loc.ngay && !ngay.startsWith(loc.ngay)) dat({ ngay, so: '' }) }} />
 
       <section className="dai">
@@ -86,40 +92,19 @@ export function ManVe(p: P) {
           <span className="ghi">{p.kyBangKe ? `Bảng kê BGT: ${ngayVN(p.kyBangKe.tu)} đến ${ngayVN(p.kyBangKe.den)}` : 'Chưa có bảng kê BGT'}</span>
         </div>
         <div className="loc">
-          <label>Ngày xuất
-            <select value={loc.ngay} onChange={e => dat({ ngay: e.target.value || 'tat-ca', so: '' })}>
-              {p.ngay.map(n => (
-                <option key={n.ngay} value={n.ngay}>
-                  {ngayVN(n.ngay)}: {n.khach || !n.dong ? `${n.khach} vé` : `${n.dong} dòng`}{n.chua_note ? `, chưa note ${n.chua_note}` : ''}
-                </option>
-              ))}
-              {loc.ngay.length === 10 && !p.ngay.some(n => n.ngay === loc.ngay) && <option value={loc.ngay}>{ngayVN(loc.ngay)}: 0 vé</option>}
-              {cacThang.map(m => <option key={m} value={m}>Cả tháng {tenKy(m)}</option>)}
-              <option value="">Tất cả các ngày</option>
-            </select>
-          </label>
+          <OChon nhan="Ngày xuất" gt={loc.ngay} doi={v => dat({ ngay: v || 'tat-ca', so: '' })} ds={[
+            ...p.ngay.map(n => ({ v: n.ngay, t: `${ngayVN(n.ngay)}: ${n.khach || !n.dong ? `${n.khach} vé` : `${n.dong} dòng`}${n.chua_note ? `, chưa note ${n.chua_note}` : ''}` })),
+            ...(loc.ngay.length === 10 && !p.ngay.some(n => n.ngay === loc.ngay) ? [{ v: loc.ngay, t: `${ngayVN(loc.ngay)}: 0 vé` }] : []),
+            ...cacThang.map(m => ({ v: m, t: `Cả tháng ${tenKy(m)}` })),
+            { v: '', t: 'Tất cả các ngày' },
+          ]} />
           <OTim gt={loc.q} nhan="Tìm" goi="Tên, code, số vé" dat={q => dat({ q, so: '' })} />
-          <label>Công ty
-            <select value={loc.cong_ty} onChange={e => dat({ cty: e.target.value, so: '' })}>
-              <option value="">Tất cả</option>
-              {p.goiY.cong_ty.map(c => <option key={c}>{c}</option>)}
-            </select>
-          </label>
-          <label>Lọc
-            <select value={loc.loc} onChange={e => dat({ loc: e.target.value, so: '' })}>
-              <option value="">Tất cả</option>
-              {LOAI_VE.map(l => <option key={l} value={`s:${l}`}>{l}</option>)}
-              <option value="x:tre">Note trễ</option>
-              <option value="x:cty">Thiếu công ty</option>
-              <option value="x:ban">Thiếu giá bán</option>
-              <option value="x:lech">Lệch BGT</option>
-            </select>
-          </label>
+          <OChon nhan="Công ty" gt={loc.cong_ty} ds={[{ v: '', t: 'Tất cả' }, ...mucTu(p.goiY.cong_ty)]} doi={v => dat({ cty: v, so: '' })} />
+          <OChon nhan="Lọc" gt={loc.loc} ds={LOC} doi={v => dat({ loc: v, so: '' })} />
         </div>
 
         {p.chuaNote && p.chuaNote.tong > 0 && (
-          <details className="khoi" style={{ paddingBlock: 4 }} key={loc.q ? 'tim' : 'xem'} open={loc.q ? true : undefined}>
-            <summary className="bao" style={{ fontSize: 16 }}>Chưa note: {p.chuaNote.tong} vé</summary>
+          <MoRa nhan={`Chưa note: ${p.chuaNote.tong} vé`} lop="bao" key={loc.q ? 'tim' : 'xem'} moSan={!!loc.q}>
             <div className="ds" style={{ margin: '0 0 12px' }} tabIndex={0} role="group" aria-label="Vé chưa note">
               {p.chuaNote.ds.map(r => (
                 <div key={r.id}>
@@ -132,7 +117,7 @@ export function ManVe(p: P) {
               ))}
             </div>
             {p.chuaNote.tong > p.chuaNote.ds.length && <p className="ghi">Chọn từng ngày để xem đủ.</p>}
-          </details>
+          </MoRa>
         )}
 
         <p className="dam" style={{ fontSize: 18, margin: '14px 0 6px' }}>
@@ -145,7 +130,7 @@ export function ManVe(p: P) {
           </thead>
           <tbody>
             {cham ? <XuongDong cot={10} dong={Math.min(8, Math.max(3, ds.ve.length))} /> : ds.ve.map((v, i) => (
-              <DongVe key={v.id} v={v} dauNgay={nhieuNgay && v.ngay_xuat !== ds.ve[i - 1]?.ngay_xuat} sua={() => datSua(v.id)} tach={() => datTach(v)} />
+              <DongVe key={v.id} v={v} dauNgay={nhieuNgay && v.ngay_xuat !== ds.ve[i - 1]?.ngay_xuat} sua={tu => datSua({ id: v.id, tu })} tach={() => datTach(v)} />
             ))}
             {!cham && !ds.ve.length && (
               <tr><td colSpan={10} className="ghi">
@@ -157,7 +142,7 @@ export function ManVe(p: P) {
         {ds.ve.length < ds.tongDong && <button style={{ marginTop: 14 }} disabled={dang} aria-busy={dang} onClick={() => dat({ so: String(loc.so + 100) })}>Xem thêm</button>}
       </section>
 
-      {sua != null && <SuaVe key={sua} id={sua} goiY={p.goiY} dong={() => datSua(null)} />}
+      {sua && <SuaVe key={sua.id} {...sua} goiY={p.goiY} dong={() => datSua(null)} />}
       {tach && (
         <XacNhan hoi={`Tách ${tach.code} thành ${dong(tach.hanh_khach).length} dòng?`} nut="Tách khách" dong={() => datTach(null)} lam={async () => {
           const r = await tachKhach(tach.id)
@@ -171,7 +156,7 @@ export function ManVe(p: P) {
   )
 }
 
-function DongVe({ v, dauNgay, sua, tach }: { v: VeHien; dauNgay: boolean; sua: () => void; tach: () => void }) {
+function DongVe({ v, dauNgay, sua, tach }: { v: VeHien; dauNgay: boolean; sua: (tu: Element) => void; tach: () => void }) {
   return (
     <>
       {dauNgay && <tr className="dong-ngay"><td colSpan={10}>Ngày {ngayVN(v.ngay_xuat)}</td></tr>}
@@ -191,7 +176,7 @@ function DongVe({ v, dauNgay, sua, tach }: { v: VeHien; dauNgay: boolean; sua: (
         <td data-l="Người ghi">{v.nguoi}</td>
         <td data-l="Thao tác">
           <div className="hang">
-            <button className="nho" onClick={sua}>Sửa</button>
+            <button className="nho" onClick={e => sua(e.currentTarget)}>Sửa</button>
             {v.hanh_khach.includes('\n') && <button className="nho" onClick={tach}>Tách khách</button>}
           </div>
         </td>

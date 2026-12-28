@@ -87,6 +87,15 @@ export const congThang = (ky: string, n: number) => {
 
 export const laNgay = (s: unknown): s is string =>
   typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s)
+/** Đọc ngày người dùng gõ: 27/12/2026, 27-12-26, 27122026, 27/12 (lấy năm nay). Không đọc được thì trả null */
+export function docNgay(chu: string, nay = homNay()): string | null {
+  const t = chu.trim()
+  if (laNgay(t)) return t
+  const m = /^(\d{1,2})[/\-. ](\d{1,2})(?:[/\-. ](\d{4}|\d{2}))?[/\-. ]?$/.exec(t) ?? /^(\d{2})(\d{2})(\d{4}|\d{2})?$/.exec(t)
+  if (!m) return null
+  const iso = `${!m[3] ? nay.slice(0, 4) : m[3].length === 2 ? `20${m[3]}` : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`
+  return laNgay(iso) ? iso : null
+}
 export const laKy = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s)
 
 /** Bỏ dấu, viết hoa. Dùng để so tên và tìm kiếm */

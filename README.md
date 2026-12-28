@@ -83,7 +83,7 @@ Lệnh sau in ra mật khẩu super admin **một lần duy nhất**. Đăng nh�
 
 ### Sao lưu
 
-Gói Supabase miễn phí không sao lưu. Đây là dữ liệu tiền bạc nên cuối mỗi tháng hãy vào Bảng công nợ, chọn tháng, bấm **Tải file Excel** và cất lại. Khi đã dùng thật hằng ngày thì nên cân nhắc Supabase Pro (từ 25 USD mỗi tháng, có sao lưu hằng ngày).
+Gói Supabase miễn phí không sao lưu. Đây là dữ liệu tiền bạc nên cuối mỗi tháng hãy vào Bảng công nợ, chọn tháng, bấm **Xuất file Excel** và cất lại. Khi đã dùng thật hằng ngày thì nên cân nhắc Supabase Pro (từ 25 USD mỗi tháng, có sao lưu hằng ngày).
 
 ## Quy định nghiệp vụ đang áp dụng
 

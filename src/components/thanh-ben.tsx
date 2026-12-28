@@ -7,12 +7,13 @@ import { flushSync, useFormStatus } from 'react-dom'
 import { dangXuat, doiMatKhau } from '@/app/actions/tai-khoan'
 import { TEN_VAI_TRO, type VaiTro } from '@/lib/co-ban'
 import type { Nen } from '@/server/giao-dien'
-import { HopThoai, useBao } from './khung'
+import { HopThoai, useBao, type TayHop } from './khung'
 
 // Nhớ bằng cookie để server vẽ đúng ngay từ đầu. Xem src/server/giao-dien.ts
 const nho = (ten: string, gt: string) => { document.cookie = `${ten}=${gt}; path=/; max-age=31536000; samesite=lax` }
 
 type Muc = { href: string; ten: string; hinh: LucideIcon }
+type Nhom = { ten: string; muc: Muc[] }
 
 /** Menu bên trái. Màn hình nhỏ thì thành ngăn kéo, mở bằng nút ba gạch ở thanh trên cùng */
 export function ThanhBen({ hoTen, tenDangNhap, vaiTro, thuSan, nenSan }: { hoTen: string; tenDangNhap: string; vaiTro: VaiTro; thuSan: boolean; nenSan: Nen | null }) {
@@ -22,12 +23,17 @@ export function ThanhBen({ hoTen, tenDangNhap, vaiTro, thuSan, nenSan }: { hoTen
   const [doi, datDoi] = useState(false)
   const nutMo = useRef<HTMLButtonElement>(null)
   const nutDong = useRef<HTMLButtonElement>(null)
-  const muc: Muc[] = [
-    { href: '/ve', ten: 'Vé xuất', hinh: TicketsPlane },
-    ...(vaiTro !== 'nhan_vien'
-      ? [{ href: '/cong-no', ten: 'Bảng công nợ', hinh: ReceiptText }, { href: '/tong-quan', ten: 'Tổng quan', hinh: ChartColumn }]
-      : []),
-    ...(vaiTro === 'super_admin' ? [{ href: '/tai-khoan', ten: 'Quản lí Nhân sự', hinh: Users }] : []),
+  const nhom: Nhom[] = [
+    {
+      ten: 'Quản lí công việc',
+      muc: [
+        { href: '/ve', ten: 'Vé xuất', hinh: TicketsPlane },
+        ...(vaiTro !== 'nhan_vien'
+          ? [{ href: '/cong-no', ten: 'Bảng công nợ', hinh: ReceiptText }, { href: '/tong-quan', ten: 'Tổng quan', hinh: ChartColumn }]
+          : []),
+      ],
+    },
+    ...(vaiTro === 'super_admin' ? [{ ten: 'Đội nhóm', muc: [{ href: '/tai-khoan', ten: 'Quản lí Nhân sự', hinh: Users }] }] : []),
   ]
 
   const doiThu = (v: boolean) => {
@@ -86,7 +92,7 @@ export function ThanhBen({ hoTen, tenDangNhap, vaiTro, thuSan, nenSan }: { hoTen
           </button>
           <button ref={nutDong} className="hinh nut-dong" aria-label="Đóng menu" onClick={() => { datMo(false); nutMo.current?.focus() }}><X size={20} /></button>
         </div>
-        <DanhMuc muc={muc} bamXong={() => datMo(false)} />
+        <DanhMuc nhom={nhom} bamXong={() => datMo(false)} />
         <TaiKhoanToi hoTen={hoTen} vaiTro={vaiTro} nenSan={nenSan} doiMatKhau={() => { datMo(false); datDoi(true) }} />
       </aside>
       {doi && <DoiMatKhau tenDangNhap={tenDangNhap} dong={() => datDoi(false)} />}
@@ -95,7 +101,7 @@ export function ThanhBen({ hoTen, tenDangNhap, vaiTro, thuSan, nenSan }: { hoTen
 }
 
 /** Viên xanh nằm dưới mục đang chọn và trượt sang mục mới ngay khi bấm, không đợi trang tải xong */
-function DanhMuc({ muc, bamXong }: { muc: Muc[]; bamXong: () => void }) {
+function DanhMuc({ nhom, bamXong }: { nhom: Nhom[]; bamXong: () => void }) {
   const p = usePathname()
   const nav = useRef<HTMLElement>(null)
   const [bam, datBam] = useState<string | null>(null)
@@ -120,11 +126,16 @@ function DanhMuc({ muc, bamXong }: { muc: Muc[]; bamXong: () => void }) {
   return (
     <nav ref={nav} aria-label="Các trang" data-do={vien ? '' : undefined}>
       {vien && <i className="vien-truot" aria-hidden="true" style={{ height: vien.h, transform: `translateY(${vien.y}px)` }} />}
-      {muc.map(({ href, ten, hinh: Hinh }) => (
-        <Link key={href} href={href} aria-current={p === href ? 'page' : undefined} data-chon={chon === href ? '' : undefined} data-ten={ten}
-          onNavigate={() => { datBam(href); bamXong() }}>
-          <Hinh size={19} strokeWidth={1.9} aria-hidden="true" /><span className="chu">{ten}</span>
-        </Link>
+      {nhom.map((n, i) => (
+        <div key={n.ten} role="group" aria-labelledby={`nhom-${i}`}>
+          <p id={`nhom-${i}`} className="nhom">{n.ten}</p>
+          {n.muc.map(({ href, ten, hinh: Hinh }) => (
+            <Link key={href} href={href} aria-current={p === href ? 'page' : undefined} data-chon={chon === href ? '' : undefined} data-ten={ten}
+              onNavigate={() => { datBam(href); bamXong() }}>
+              <Hinh size={19} strokeWidth={1.9} aria-hidden="true" /><span className="chu">{ten}</span>
+            </Link>
+          ))}
+        </div>
       ))}
     </nav>
   )
@@ -209,10 +220,11 @@ function NutDangXuat() {
 
 function DoiMatKhau({ tenDangNhap, dong }: { tenDangNhap: string; dong: () => void }) {
   const bao = useBao()
+  const hop = useRef<TayHop>(null)
   const [loi, datLoi] = useState('')
   const [dang, datDang] = useState(false)
   return (
-    <HopThoai hep dong={dong}>
+    <HopThoai hep x ref={hop} dong={dong}>
       <h2>Đổi mật khẩu</h2>
       <form
         className="doc"
@@ -226,17 +238,16 @@ function DoiMatKhau({ tenDangNhap, dong }: { tenDangNhap: string; dong: () => vo
           datDang(false)
           if ('loi' in kq) return datLoi(kq.loi)
           bao('Đã đổi mật khẩu. Máy khác đang đăng nhập sẽ phải đăng nhập lại.')
-          dong()
+          hop.current?.dong()
         }}
       >
         <input type="text" autoComplete="username" value={tenDangNhap} readOnly hidden />
-        <label>Mật khẩu đang dùng<input name="cu" type="password" required autoComplete="current-password" /></label>
+        <label>Mật khẩu đang dùng<input data-dau name="cu" type="password" required autoComplete="current-password" /></label>
         <label>Mật khẩu mới, ít nhất 10 ký tự<input name="moi" type="password" required minLength={10} maxLength={100} autoComplete="new-password" /></label>
         <label>Gõ lại mật khẩu mới<input name="lai" type="password" required maxLength={100} autoComplete="new-password" /></label>
         <p className="bao" role="alert">{loi}</p>
-        <div className="hang">
-          <button className="chinh" disabled={dang} aria-busy={dang}>Đổi mật khẩu</button>
-          <button type="button" onClick={dong}>Đóng</button>
+        <div className="hang chan-hop">
+          <button className="chinh" disabled={dang} aria-busy={dang}>{!dang && <KeyRound size={18} aria-hidden="true" />}Đổi mật khẩu</button>
         </div>
       </form>
     </HopThoai>
