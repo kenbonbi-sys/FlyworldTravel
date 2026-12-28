@@ -1,5 +1,6 @@
 import 'server-only'
 import { homNay, type VaiTro } from '@/lib/co-ban'
+import { matKhauYeu } from '@/lib/mat-khau-yeu'
 import { db } from './db'
 import { bamMatKhau, dungMatKhau, taoMatKhau } from './mat-khau'
 import { LoiNguoiDung, type NguoiDung } from './quyen'
@@ -13,20 +14,26 @@ export async function kiemTraDangNhap(ten: string, mk: string, ip: string): Prom
   const khoaTen = `ten:${ten}|${ip}`
   const khoaIp = `ip:${ip}`
   const khoaChung = `ten:${ten}`
+  // Ghi lần thử trước rồi mới đếm, để bắn hàng trăm yêu cầu cùng lúc cũng không lách được
+  const ghi = await sql<{ id: number }[]>`insert into dang_nhap_sai (khoa) select unnest(${[khoaTen, khoaIp, khoaChung]}::text[]) returning id`
+  const xoaLanNay = () => sql`delete from dang_nhap_sai where id = any(${ghi.map(g => g.id)}::bigint[])`
   const dem = await sql<{ khoa: string; n: number }[]>`
     select khoa, count(*) as n from dang_nhap_sai
     where khoa = any(${[khoaTen, khoaIp, khoaChung]}) and luc > now() - interval '15 minutes' group by khoa`
   const n = (k: string) => dem.find(d => d.khoa === k)?.n ?? 0
-  if (n(khoaTen) >= 6 || n(khoaIp) >= 40 || n(khoaChung) >= 30) throw new LoiNguoiDung('Sai quá nhiều lần. Đợi 15 phút rồi thử lại.')
+  if (n(khoaTen) > 6 || n(khoaIp) > 40 || n(khoaChung) > 30) {
+    await xoaLanNay()
+    throw new LoiNguoiDung('Sai quá nhiều lần. Đợi 15 phút rồi thử lại.')
+  }
 
   const [u] = await sql<{ id: number; mat_khau: string; khoa_luc: Date | null }[]>`
     select id, mat_khau, khoa_luc from nguoi_dung where ten_dang_nhap = ${ten}`
   const dung = await dungMatKhau(mk, u?.mat_khau ?? GIA)
   if (!u || !dung) {
-    await sql`insert into dang_nhap_sai (khoa) select unnest(${[khoaTen, khoaIp, khoaChung]}::text[])`
     await sql`delete from dang_nhap_sai where luc < now() - interval '1 day'`
     throw new LoiNguoiDung('Sai tên đăng nhập hoặc mật khẩu.')
   }
+  await xoaLanNay()
   if (u.khoa_luc) throw new LoiNguoiDung('Tài khoản này đang bị khóa. Hỏi quản lý.')
   await sql`delete from dang_nhap_sai where khoa = ${khoaTen}`
   await sql`update nguoi_dung set dang_nhap_cuoi = now() where id = ${u.id}`
@@ -34,9 +41,9 @@ export async function kiemTraDangNhap(ten: string, mk: string, ip: string): Prom
 }
 
 export async function doiMatKhau(u: NguoiDung, cu: string, moi: string, phienNay: string) {
-  if (moi.length < 8 || moi.length > 100) throw new LoiNguoiDung('Mật khẩu mới cần ít nhất 8 ký tự.')
   if (moi === cu) throw new LoiNguoiDung('Mật khẩu mới phải khác mật khẩu đang dùng.')
-  if (moi.toLowerCase().includes(u.ten_dang_nhap) || /^(.)\1+$|^12345678/.test(moi)) throw new LoiNguoiDung('Mật khẩu này dễ đoán, chọn cái khác.')
+  const yeu = matKhauYeu(moi, u.ten_dang_nhap)
+  if (yeu) throw new LoiNguoiDung(yeu)
   const sql = db()
   const [r] = await sql<{ mat_khau: string }[]>`select mat_khau from nguoi_dung where id = ${u.id}`
   if (!r || !(await dungMatKhau(cu, r.mat_khau))) throw new LoiNguoiDung('Mật khẩu đang dùng chưa đúng.')

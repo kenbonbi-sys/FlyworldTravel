@@ -231,7 +231,7 @@ function DoiMatKhau({ tenDangNhap, dong }: { tenDangNhap: string; dong: () => vo
       >
         <input type="text" autoComplete="username" value={tenDangNhap} readOnly hidden />
         <label>Mật khẩu đang dùng<input name="cu" type="password" required autoComplete="current-password" /></label>
-        <label>Mật khẩu mới, ít nhất 8 ký tự<input name="moi" type="password" required minLength={8} maxLength={100} autoComplete="new-password" /></label>
+        <label>Mật khẩu mới, ít nhất 10 ký tự<input name="moi" type="password" required minLength={10} maxLength={100} autoComplete="new-password" /></label>
         <label>Gõ lại mật khẩu mới<input name="lai" type="password" required maxLength={100} autoComplete="new-password" /></label>
         <p className="bao" role="alert">{loi}</p>
         <div className="hang">

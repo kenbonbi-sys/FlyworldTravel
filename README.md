@@ -55,7 +55,7 @@ Muốn 0 đồng thì dùng Supabase + Netlify. Database Flyworld đang đặt �
 
 1. Vào https://supabase.com/dashboard, bấm New project. Region chọn cùng chỗ với server chạy web, tạo rồi không đổi được. Bỏ chọn Enable Data API vì app không dùng. Lưu lại mật khẩu database.
 2. Bấm **Connect**, chọn **Transaction pooler** (cổng 6543), chép chuỗi kết nối.
-3. Trên máy, dán chuỗi đó vào dòng `SUPABASE_MAU=` trong `.env.local`, giữ nguyên chỗ `[YOUR-PASSWORD]`. Rồi chạy lần lượt, lệnh đầu sẽ hỏi mật khẩu và tự ghi `DATABASE_URL`:
+3. Trên máy, dán chuỗi đó vào dòng `SUPABASE_MAU=` trong `.env.local`, giữ nguyên chỗ `[YOUR-PASSWORD]`. Rồi chạy lần lượt, lệnh đầu sẽ hỏi mật khẩu và tự ghi `DATABASE_ADMIN_URL`. Đây là chuỗi của tài khoản chủ, chỉ để trên máy mình, không đưa lên web:
 
 ```powershell
 npm run noi-supabase
@@ -69,9 +69,17 @@ Lệnh sau in ra mật khẩu super admin **một lần duy nhất**. Đăng nh�
 
 1. Đẩy code lên GitHub. **Nên để repo private**, vì code có tên công ty khách và cách tính công nợ.
 2. Netlify: Add new project, Import from GitHub, chọn repo. Vercel: Add New, Project, chọn repo. Cả hai tự nhận ra Next.js.
-3. Thêm biến môi trường `DATABASE_URL` chép từ `.env.local` trên máy. Đây là biến duy nhất cần có. Không đặt tên bắt đầu bằng `NEXT_PUBLIC_`, vì như vậy mật khẩu database sẽ lộ ra trình duyệt.
-   Với Vercel thì chạy `npm run len-web`: lệnh gửi biến này lên, deploy lại rồi tự kiểm tra web đã nối được database chưa. Đổi mật khẩu database thì chạy lại lệnh này.
+3. Thêm biến môi trường `DATABASE_URL` chép từ `.env.local` trên máy. Đây là biến duy nhất cần có. **Không** đưa `DATABASE_ADMIN_URL` lên. Không đặt tên bắt đầu bằng `NEXT_PUBLIC_`, vì như vậy mật khẩu database sẽ lộ ra trình duyệt.
+   Với Vercel thì chạy `npm run khoa-db`: lệnh tạo tài khoản database ít quyền cho app, ghi vào `DATABASE_URL`, gửi biến này lên Vercel, deploy lại rồi tự kiểm tra web đã nối được database chưa. Chạy lại lệnh này là đổi mật khẩu của tài khoản đó.
 4. Deploy, mở địa chỉ web, đăng nhập, vào **Quản lí Nhân sự** tạo tài khoản cho nhân viên.
+
+### Bảo mật
+
+`npm run bao-mat` chạy 39 phép thử tấn công vào bản trên máy (cần `npm run db:local`, `npm run du-lieu-mau`, `npm run build`, rồi chạy app ở cổng 3001 với `VERCEL=1` và `DATABASE_URL` trỏ về database trên máy). `npm run bao-mat -- --web https://dia-chi` chỉ chạy các phép thử nhẹ, không cần đăng nhập, dùng được với web thật.
+
+- `src/proxy.ts` chặn bot AI, máy quét, server gọi vào và web khác gọi vào. Bot giả y hệt trình duyệt thì qua được lớp này, nhưng không có tài khoản thì vẫn không lấy được dữ liệu.
+- App dùng tài khoản database `flyworld_app`: không xóa hẳn được vé và nhân viên, không đổi được cấu trúc bảng.
+- Thêm bảng mới thì viết file `db/0003_*.sql`, nhớ `grant` và tạo policy cho `flyworld_quyen` như trong `db/0002_quyen_rieng_cho_app.sql`.
 
 ### Sao lưu
 

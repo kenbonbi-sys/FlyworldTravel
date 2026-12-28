@@ -18,7 +18,9 @@ const coDb = await (async () => {
     await s.end()
   }
 })()
-process.env.DATABASE_URL = GOC.replace(/\/[^/]*$/, '/flyworld_test')
+const TEST = GOC.replace(/\/[^/]*$/, '/flyworld_test')
+// App chạy bằng tài khoản ít quyền như trên web thật. Tài khoản chủ chỉ để tạo bảng và dọn dữ liệu thử
+process.env.DATABASE_URL = TEST.replace(/\/\/[^@]+@/, '//flyworld_test_app:thu@')
 
 describe.skipIf(!coDb)('ghi vé, nạp bảng kê, báo cáo', async () => {
   const { db } = await import('@/server/db')
@@ -29,6 +31,7 @@ describe.skipIf(!coDb)('ghi vé, nạp bảng kê, báo cáo', async () => {
   const so = await import('@/server/so-cong-no')
   const { docSoCongNo } = await import('@/lib/so-cong-no')
   const { fileCongNo } = await import('@/server/excel')
+  const chuDb = postgres(TEST, { max: 1, onnotice: () => {} })
   type U = Parameters<typeof veS.themVe>[0]
   let chu: U, ql: U, nv: U
   // Lấy ngày đã qua hạn mở note để không phụ thuộc giờ chạy test
@@ -49,13 +52,19 @@ describe.skipIf(!coDb)('ghi vé, nạp bảng kê, báo cáo', async () => {
   }
 
   beforeAll(async () => {
-    for (const f of readdirSync('db').sort()) await db().unsafe(readFileSync(`db/${f}`, 'utf8'))
+    for (const f of readdirSync('db').sort()) await chuDb.unsafe(readFileSync(`db/${f}`, 'utf8'))
+    await chuDb`drop role if exists flyworld_test_app`
+    await chuDb`create role flyworld_test_app login password 'thu' in role flyworld_quyen`
     const l = await db()<U[]>`
       insert into nguoi_dung (ten_dang_nhap, ho_ten, vai_tro, mat_khau) values ('chu', 'Chủ', 'super_admin', 'x'), ('ql', 'Quản Lý', 'quan_ly', 'x'), ('lan', 'Lan', 'nhan_vien', 'x')
       returning id, ten_dang_nhap, ho_ten, vai_tro`
     ;[chu, ql, nv] = l
   })
-  afterAll(() => db().end())
+  afterAll(async () => {
+    await db().end()
+    await chuDb`drop role if exists flyworld_test_app`
+    await chuDb.end()
+  })
 
   it('chưa có bảng kê thì nhân viên bị chặn, super admin vượt được, vé chờ tự khớp khi nạp bảng kê', async () => {
     const r = await veS.themVe(nv, [nhap()], { cach: 'thuong' })
@@ -155,7 +164,7 @@ describe.skipIf(!coDb)('ghi vé, nạp bảng kê, báo cáo', async () => {
     expect(sau.tong).toEqual(truoc.tong)
     const cot = (v: (typeof sau.ve)[number]) => [v.ngay_xuat, v.loai, v.tuyen, v.tre, v.code, v.hanh_khach, v.so_ve, v.chang, v.ngay_di, v.cong_ty, v.gia_ban, v.phai_tra_tinh, v.lai, v.nguoi].join('|')
     expect(sau.ve.map(cot).sort()).toEqual(truoc.ve.map(cot).sort())
-    await db()`delete from ve where xoa_luc is null`
+    await chuDb`delete from ve where xoa_luc is null`
     await db()`update ve set xoa_luc = null where id = any(${cu.map(v => v.id)})`
   })
 
@@ -191,5 +200,19 @@ describe.skipIf(!coDb)('ghi vé, nạp bảng kê, báo cáo', async () => {
   it('khóa công khai của Supabase không đọc được bảng nào', async () => {
     const l = await db()`select relname from pg_class where relkind = 'r' and relnamespace = 'public'::regnamespace and not relrowsecurity`
     expect(l).toHaveLength(0)
+  })
+
+  it('tài khoản của app không xóa hẳn được vé, nhân viên, không đụng được cấu trúc database', async () => {
+    for (const cau of ['delete from ve', 'delete from nguoi_dung', 'truncate ve', 'drop table ve', 'create table la (a int)', 'alter table ve disable row level security', 'create role la'])
+      await expect(db().unsafe(cau), cau).rejects.toThrow(/permission denied|must be owner/)
+  })
+
+  it('tự đổi mật khẩu: chặn cái dễ đoán, đổi xong thì dùng mật khẩu mới', async () => {
+    const m = await tk.taoTaiKhoan(chu, 'Phúc', 'phuc', 'nhan_vien')
+    const id = await tk.kiemTraDangNhap('phuc', m.mk, '3.3.3.3')
+    const u = { id, ten_dang_nhap: 'phuc', ho_ten: 'Phúc', vai_tro: 'nhan_vien' } as U
+    for (const yeu of ['ngan', 'password123', 'Flyworld2026', 'phuc-dep-trai', '1234567890', 'aaaaaaaaaaaa']) await expect(tk.doiMatKhau(u, m.mk, yeu, ''), yeu).rejects.toThrow()
+    await tk.doiMatKhau(u, m.mk, 'ga-nuong-la-chanh', '')
+    expect(await tk.kiemTraDangNhap('phuc', 'ga-nuong-la-chanh', '3.3.3.3')).toBe(id)
   })
 })

@@ -1,5 +1,6 @@
 import 'server-only'
 import postgres, { type Sql } from 'postgres'
+import { tuyChonKetNoi } from './ket-noi'
 
 const kieu = {
   // numeric và bigint của app đều nhỏ hơn 2^53 nên đọc thẳng thành number
@@ -12,17 +13,11 @@ function noi() {
   const url = process.env.DATABASE_URL
   if (!url) throw new Error('Thiếu biến môi trường DATABASE_URL')
   return postgres(url, {
-    // Supabase Transaction pooler (cổng 6543) không giữ prepared statement
-    prepare: false,
-    // Supavisor trước bản 2.10 treo khi nhận nhiều câu dồn trên một kết nối, nên gửi từng câu một.
-    // Xem mục Supavisor trong README của postgres. Đo thử 29/12/2026: bỏ dòng này là app đứng chờ mãi
-    max_pipeline: 1,
-    // Có trục trặc thì báo lỗi sau 30 giây chứ không treo
-    query_timeout: 30,
+    ...tuyChonKetNoi(url),
     max: 5,
     idle_timeout: 20,
-    connect_timeout: 15,
-    ssl: /@(localhost|127\.0\.0\.1|\[::1\])/.test(url) ? false : 'require',
+    // Có trục trặc thì báo lỗi sau 30 giây chứ không treo
+    query_timeout: 30,
     types: kieu,
   })
 }

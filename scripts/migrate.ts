@@ -1,9 +1,10 @@
 // Chạy lần lượt các file db/*.sql chưa chạy. Mỗi file nằm gọn trong một transaction.
 import { readdirSync, readFileSync } from 'node:fs'
 import postgres from 'postgres'
-import { chuoiKetNoi } from './env'
+import { tuyChonKetNoi } from '../src/server/ket-noi'
+import { chuoiQuanTri } from './env'
 
-const sql = postgres(chuoiKetNoi(), { max: 1, prepare: false, max_pipeline: 1, onnotice: () => {} })
+const sql = postgres(chuoiQuanTri(), { ...tuyChonKetNoi(chuoiQuanTri()), max: 1, onnotice: () => {} })
 try {
   await sql`create table if not exists _migrations (ten text primary key, luc timestamptz not null default now())`
   await sql`alter table _migrations enable row level security`

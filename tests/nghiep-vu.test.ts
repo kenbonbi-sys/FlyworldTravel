@@ -6,6 +6,14 @@ import { chuaToiGioNote, chuanCongTy, congThang, homNay, laNgay, quaHanNote, tin
 import { doiChieu, type VeDoiChieu } from '@/lib/doi-chieu'
 import { docSoCongNo } from '@/lib/so-cong-no'
 import { docDoanDan, docNote, type NguCanh } from '@/lib/doc-note'
+import { ipCua } from '@/server/ip'
+
+it('địa chỉ người gọi chỉ lấy từ header do nơi chạy web tự đặt, header giả bị bỏ qua', () => {
+  const h = new Headers({ 'x-forwarded-for': '6.6.6.6', 'x-nf-client-connection-ip': '7.7.7.7', 'x-real-ip': '1.2.3.4' })
+  expect(ipCua(h, { VERCEL: '1' })).toBe('1.2.3.4')
+  expect(ipCua(h, { NETLIFY: 'true' })).toBe('7.7.7.7')
+  expect(ipCua(h, {})).toBe('may-minh')
+})
 
 describe('số tiền và ngày', () => {
   it('nhận số có dấu phẩy, dấu chấm và phép tính', () => {

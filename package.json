@@ -18,7 +18,9 @@
     "du-lieu-mau": "tsx --conditions=react-server scripts/du-lieu-mau.ts",
     "noi-supabase": "tsx scripts/noi-supabase.ts",
     "gui-env-vercel": "tsx scripts/gui-env-vercel.ts",
-    "len-web": "tsx scripts/gui-env-vercel.ts https://flyworld-travel-lac.vercel.app"
+    "len-web": "tsx scripts/gui-env-vercel.ts https://flyworld-travel-lac.vercel.app",
+    "khoa-db": "npm run db:migrate && tsx scripts/khoa-db.ts && npm run len-web",
+    "bao-mat": "tsx scripts/kiem-bao-mat.ts"
   },
   "dependencies": {
     "exceljs": "^4.4.0",

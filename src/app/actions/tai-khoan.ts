@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { tenDangNhapTu } from '@/lib/co-ban'
 import { chay } from '@/server/chay'
+import { ipCua } from '@/server/ip'
 import { canQuyen, dongPhien, maPhienHienTai, moPhien } from '@/server/phien'
 import * as tk from '@/server/tai-khoan'
 
@@ -11,11 +12,9 @@ export async function dangNhap(_: { loi: string }, f: FormData): Promise<{ loi: 
   const ten = tenDangNhapTu(String(f.get('ten') ?? ''))
   const mk = String(f.get('mat_khau') ?? '').slice(0, 200)
   if (!ten || !mk) return { loi: 'Nhập tên đăng nhập và mật khẩu.' }
-  // Netlify và Vercel tự đặt hai header đầu, người dùng không giả được. x-forwarded-for chỉ là phương án cuối
-  const h = await headers()
-  const ip = h.get('x-nf-client-connection-ip') ?? h.get('x-real-ip') ?? (h.get('x-forwarded-for') ?? '').split(',')[0].trim() ?? ''
+  const ip = ipCua(await headers())
   const kq = await chay(async () => {
-    await moPhien(await tk.kiemTraDangNhap(ten, mk, ip || 'khong-ro'))
+    await moPhien(await tk.kiemTraDangNhap(ten, mk, ip))
     return null
   })
   if (kq) return kq

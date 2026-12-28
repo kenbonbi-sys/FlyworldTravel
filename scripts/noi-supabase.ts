@@ -1,9 +1,10 @@
-// Hỏi mật khẩu database rồi tự ghi DATABASE_URL vào .env.local. Mật khẩu gõ vào không hiện lên màn hình.
+// Hỏi mật khẩu database rồi tự ghi DATABASE_ADMIN_URL (tài khoản chủ, chỉ dùng trên máy) vào .env.local. Mật khẩu gõ vào không hiện lên màn hình.
 //   npm run noi-supabase
 // Cần dòng SUPABASE_MAU trong .env.local: chuỗi Transaction pooler chép từ nút Connect, giữ nguyên [YOUR-PASSWORD].
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import postgres from 'postgres'
+import { tuyChonKetNoi } from '../src/server/ket-noi'
 
 const FILE = process.env.ENV_FILE ?? '.env.local'
 const cu = readFileSync(FILE, 'utf8')
@@ -30,7 +31,7 @@ if (!mk) {
 
 // Ký tự như @ ! # được đổi thành mã ở đây, nên mật khẩu kiểu nào cũng dùng được
 const url = mau.replace(/\[YOUR-[A-Z-]*PASSWORD\]/, () => encodeURIComponent(mk))
-const sql = postgres(url, { max: 1, prepare: false, max_pipeline: 1, connect_timeout: 15, ssl: /@127\.0\.0\.1/.test(url) ? false : 'require' })
+const sql = postgres(url, { ...tuyChonKetNoi(url), max: 1 })
 try {
   await sql`select 1`
 } catch (e) {
@@ -40,5 +41,6 @@ try {
 } finally {
   await sql.end({ timeout: 2 })
 }
-writeFileSync(FILE, cu.replace(/^DATABASE_URL=.*$/m, () => `DATABASE_URL=${url}`))
-console.log(`Kết nối được. Đã ghi vào ${FILE}.`)
+const dongMoi = `DATABASE_ADMIN_URL=${url}`
+writeFileSync(FILE, /^DATABASE_ADMIN_URL=/m.test(cu) ? cu.replace(/^DATABASE_ADMIN_URL=.*$/m, () => dongMoi) : `${cu.trimEnd()}\n${dongMoi}\n`)
+console.log(`Kết nối được. Đã ghi vào ${FILE}. Tiếp theo: npm run db:migrate rồi npm run khoa-db.`)

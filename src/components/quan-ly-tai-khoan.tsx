@@ -62,12 +62,8 @@ export function QuanLyTaiKhoan({ toi, ds }: { toi: number; ds: TaiKhoan[] }) {
           </label>
           <button className="chinh" disabled={dang} aria-busy={dang}>Tạo tài khoản</button>
         </form>
-        <p className="ghi">
-          <b>Nhân viên</b> chỉ dùng trang Vé xuất và không thấy giá phải trả BGT. <b>Quản lý</b> xem thêm Bảng công nợ và Tổng quan. <b>Super admin</b> làm được mọi việc,
-          gồm cả quản lý tài khoản. Web tự đặt mật khẩu.
-        </p>
         {moi && (
-          <div className="khoi" role="status">
+          <div className="khoi ke" role="status">
             <h3>Tài khoản của {moi.ho_ten}</h3>
             <p>Tên đăng nhập: <b>{moi.ten}</b></p>
             <p>Mật khẩu: <b style={{ fontSize: 20 }}>{moi.mk}</b></p>

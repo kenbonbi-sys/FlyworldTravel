@@ -7,7 +7,7 @@ import { duQuyen } from '@/server/quyen'
 
 export async function GET(req: NextRequest) {
   const u = await nguoiDangDung()
-  if (!u || !duQuyen(u, 'quan_ly')) return new Response('Không có quyền tải file này.', { status: u ? 403 : 401 })
+  if (!u || !duQuyen(u, 'quan_ly')) return new Response('Không có quyền tải file này.', { status: u ? 403 : 401, headers: { 'Cache-Control': 'private, no-store' } })
   const q = req.nextUrl.searchParams
   const thang = q.get('ky') ?? ''
   const ky = laKy(thang) ? thang : ''

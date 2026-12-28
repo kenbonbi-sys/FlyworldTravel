@@ -32,8 +32,14 @@ if (web) {
   console.log('Đang deploy lại, khoảng một phút...')
   const d = spawnSync(`npx --yes vercel@latest redeploy ${new URL(web).hostname}`, { shell: true, stdio: ['ignore', 'ignore', 'inherit'] })
   if (d.status !== 0) process.exit(1)
+  // App chỉ nhận trình duyệt, nên gửi đúng các header mà trình duyệt luôn gửi
+  const TRINH_DUYET = {
+    cookie: '__Host-flw_phien=kiem-tra',
+    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36',
+    'sec-fetch-site': 'none', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document',
+  }
   // Cookie bịa buộc app phải hỏi database: nối được thì đưa về trang đăng nhập, không nối được thì lỗi 500
-  const t = await fetch(new URL('/ve', web), { redirect: 'manual', headers: { cookie: 'flw_phien=kiem-tra' } })
+  const t = await fetch(new URL('/ve', web), { redirect: 'manual', headers: TRINH_DUYET })
   console.log(t.status === 307 ? `XONG. Web đã nối được database: ${web}` : `Web chưa nối được database (mã ${t.status}).`)
   await t.body?.cancel()
   // Không gọi process.exit ở đây: Node trên Windows báo lỗi thừa khi kết nối fetch chưa đóng xong

@@ -7,8 +7,10 @@ import type { VaiTro } from '@/lib/co-ban'
 import { db } from './db'
 import { LoiNguoiDung, duQuyen, type NguoiDung } from './quyen'
 
-const COOKIE = 'flw_phien'
-const SO_NGAY = 30
+// Tiền tố __Host-: trình duyệt chỉ nhận qua HTTPS, đúng tên miền này, tên miền con không ghi đè được. Máy mình chạy http nên không dùng được tiền tố
+const THAT = process.env.NODE_ENV === 'production'
+const COOKIE = THAT ? '__Host-flw_phien' : 'flw_phien'
+const SO_NGAY = 7
 export const bamMa = (ma: string) => createHash('sha256').update(ma).digest('hex')
 
 /** Người đang đăng nhập. Tài khoản bị khóa hay phiên bị thu hồi thì mất hiệu lực ngay ở lần bấm kế tiếp */
@@ -46,7 +48,7 @@ export async function moPhien(nguoiDungId: number) {
   await sql`insert into phien (ma_bam, nguoi_dung_id, het_han) values (${bamMa(ma)}, ${nguoiDungId}, ${hetHan})`
   ;(await cookies()).set(COOKIE, ma, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: THAT,
     sameSite: 'lax',
     path: '/',
     expires: hetHan,
@@ -57,7 +59,8 @@ export async function dongPhien() {
   const kho = await cookies()
   const ma = kho.get(COOKIE)?.value
   if (ma) await db()`delete from phien where ma_bam = ${bamMa(ma)}`
-  kho.delete(COOKIE)
+  // Xóa cookie __Host- cũng phải kèm Secure và path, không thì trình duyệt bỏ qua lệnh xóa
+  kho.set(COOKIE, '', { httpOnly: true, secure: THAT, sameSite: 'lax', path: '/', maxAge: 0 })
 }
 
 export async function maPhienHienTai() {
