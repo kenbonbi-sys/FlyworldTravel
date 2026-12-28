@@ -75,7 +75,7 @@ Lệnh sau in ra mật khẩu super admin **một lần duy nhất**. Đăng nh�
 
 ### Bảo mật
 
-`npm run bao-mat` chạy 39 phép thử tấn công vào bản trên máy (cần `npm run db:local`, `npm run du-lieu-mau`, `npm run build`, rồi chạy app ở cổng 3001 với `VERCEL=1` và `DATABASE_URL` trỏ về database trên máy). `npm run bao-mat -- --web https://dia-chi` chỉ chạy các phép thử nhẹ, không cần đăng nhập, dùng được với web thật.
+`npm run bao-mat` chạy 40 phép thử tấn công vào bản trên máy (cần `npm run db:local`, `npm run du-lieu-mau`, `npm run build`, rồi chạy app ở cổng 3001 với `VERCEL=1` và `DATABASE_URL` trỏ về database trên máy). `npm run bao-mat -- --web https://dia-chi` chỉ chạy các phép thử nhẹ, không cần đăng nhập, dùng được với web thật.
 
 - `src/proxy.ts` chặn bot AI, máy quét, server gọi vào và web khác gọi vào. Bot giả y hệt trình duyệt thì qua được lớp này, nhưng không có tài khoản thì vẫn không lấy được dữ liệu.
 - App dùng tài khoản database `flyworld_app`: không xóa hẳn được vé và nhân viên, không đổi được cấu trúc bảng.

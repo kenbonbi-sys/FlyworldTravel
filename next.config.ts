@@ -31,6 +31,8 @@ const config: NextConfig = {
           { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
         ],
       },
+      // Tấm hình cho link chia sẻ thì web khác được phép hiện
+      { source: '/chia-se.jpg', headers: [{ key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' }] },
     ]
   },
 }

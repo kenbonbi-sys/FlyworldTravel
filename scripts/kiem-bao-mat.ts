@@ -82,6 +82,17 @@ await thu('3.8', 'Bot AI và công cụ quét tự xưng tên (GPTBot, ClaudeBot
   for (const b of bot) if ((await goi('/dang-nhap', { ...MO_TRANG, 'user-agent': b })).status !== 403) lot.push(b.split('/')[0])
   return lot.length ? `${lot.length}/${bot.length} bot vào được: ${lot.slice(0, 5).join(', ')}` : true
 })
+await thu('3.10', 'App nhắn tin lấy hình link chỉ thấy tên và tấm hình, dù hỏi trang nào', 'Nặng', async () => {
+  const goc = await (await goi('/', { 'user-agent': 'facebookexternalhit/1.1' })).text()
+  if (!/og:image" content="[^"]+\/chia-se\.jpg"/.test(goc)) return 'chưa có hình cho link'
+  for (const ua of ['facebookexternalhit/1.1', 'TelegramBot (like TwitterBot)', 'WhatsApp/2.24', CHROME])
+    for (const p of ['/', '/dang-nhap', '/ve?ngay=2026-12', '/tai-khoan']) {
+      const r = await goi(p, { 'user-agent': ua })
+      if (r.status !== 200 || (await r.text()) !== goc || r.headers.get('set-cookie')) return `${ua.split('/')[0]} mở ${p} nhận khác tấm thẻ (mã ${r.status})`
+    }
+  const x = await goi('/cong-no/excel', { 'user-agent': CHROME })
+  return x.status === 403 || `file Excel trả mã ${x.status}`
+})
 await thu('3.9', 'Web khác nhúng app vào khung ẩn để lừa bấm', 'Vừa', async () => {
   const h = (await goi('/dang-nhap')).headers
   return (h.get('x-frame-options') === 'DENY' && /frame-ancestors 'none'/.test(h.get('content-security-policy') ?? '')) || 'thiếu CSP frame-ancestors'
