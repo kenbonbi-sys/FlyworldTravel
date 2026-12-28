@@ -1,3 +1,5 @@
+/* Đăng ký là độ dài thì trình duyệt mới chuyển động được, mọi chỗ tính theo --ben sẽ trượt cùng nhau */
+@property --ben { syntax: '<length>'; inherits: true; initial-value: 248px; }
 :root {
   color-scheme: light dark;
   --nen: light-dark(#fff, #0b1a22);
@@ -13,6 +15,7 @@
   --cot-am: light-dark(#d63c17, #e0603c);
   --thanh: light-dark(#0f222c, #08141b);
   --ben: 248px;
+  transition: --ben 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
   --le: max(16px, calc((100vw - 1200px) / 2));
 }
 * { box-sizing: border-box; min-width: 0; }
@@ -52,15 +55,20 @@ textarea { resize: vertical; }
 /* Thanh bên trái */
 .ben, .thanh-tren { background: var(--thanh); color: #fff; }
 .ben :focus-visible, .thanh-tren :focus-visible { outline-color: #74cdf2; }
-.ben { position: fixed; inset: 0 auto 0 0; z-index: 8; width: 248px; display: flex; flex-direction: column; gap: 18px; padding: 20px 12px 12px; }
+.ben { position: fixed; inset: 0 auto 0 0; z-index: 8; width: var(--ben); display: flex; flex-direction: column; gap: 18px; padding: 20px 12px 12px; }
 .ben .logo { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 4px 0 12px; }
+.ben .logo b { flex: 1; overflow: hidden; transition: opacity 0.2s; }
 .ben .logo b, .thanh-tren b { font-size: 20px; letter-spacing: -0.01em; white-space: nowrap; }
 .hinh { width: 40px; min-height: 40px; padding: 0; background: none; color: inherit; border-radius: 10px; }
 .hinh:hover { background: rgb(255 255 255 / 0.1); }
-.ben .logo .hinh { display: none; }
-.ben nav { position: relative; display: grid; gap: 4px; align-content: start; flex: 1; overflow-y: auto; }
+.ben .logo .hinh { flex: none; color: rgb(255 255 255 / 0.72); }
+.ben .logo .hinh:hover { color: #fff; }
+.ben .logo .nut-dong { display: none; }
+.ben .nut-thu { position: relative; }
+.ben nav { position: relative; display: grid; gap: 4px; align-content: start; flex: 1; }
 .ben nav a { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 14px; border-radius: 12px; color: rgb(255 255 255 / 0.78); text-decoration: none; font-weight: 500; font-size: 15px; line-height: 1.3; transition: color 0.25s, background-color 0.25s; }
 .ben nav a svg { flex: none; opacity: 0.85; }
+.ben nav .chu { flex: 1; overflow: hidden; white-space: nowrap; transition: opacity 0.2s; }
 .ben nav a:hover { color: #fff; background: rgb(255 255 255 / 0.08); }
 .ben nav a[data-chon] { color: #fff; }
 .ben nav a[data-chon] svg { opacity: 1; }
@@ -69,11 +77,11 @@ textarea { resize: vertical; }
 .ben nav[data-do] a[data-chon] { background: none; }
 .ben .vien-truot { position: absolute; inset-inline: 0; top: 0; border-radius: 12px; background: #0878a8; transition: transform 0.4s cubic-bezier(0.3, 1.2, 0.5, 1), height 0.4s; }
 .ben .toi { position: relative; padding-top: 10px; border-top: 1px solid rgb(255 255 255 / 0.12); }
-.ben .ai { width: 100%; justify-content: flex-start; gap: 12px; padding: 8px 10px; background: none; color: #fff; border-radius: 12px; text-align: left; transition: background-color 0.25s; }
+.ben .ai { overflow: hidden; width: 100%; justify-content: flex-start; gap: 12px; padding: 8px 10px; background: none; color: #fff; border-radius: 12px; text-align: left; transition: background-color 0.25s; }
 .ben .ai:hover, .ben .ai[aria-expanded='true'] { background: rgb(255 255 255 / 0.09); }
 .ben .ai > svg { flex: none; opacity: 0.6; }
 .ben .tron { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #e6f4fa; color: #0f222c; font-size: 16px; font-weight: 700; }
-.ben .ten { flex: 1; overflow: hidden; }
+.ben .ten { flex: 1; overflow: hidden; transition: opacity 0.2s; }
 .ben .ten b, .ben .ten small { display: block; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
 .ben .ten small { font-size: 13px; font-weight: 400; color: rgb(255 255 255 / 0.62); }
 .ben .xo { position: absolute; inset-inline: 0; bottom: calc(100% + 2px); padding: 6px; background: var(--nen); color: var(--chu); border: 1px solid var(--vien); border-radius: 14px; box-shadow: 0 -10px 36px rgb(6 20 28 / 0.34); transform-origin: 28px 100%; opacity: 0; visibility: hidden; transform: translateY(8px) scale(0.96); transition: opacity 0.18s, transform 0.26s cubic-bezier(0.3, 1.25, 0.5, 1), visibility 0s 0.18s; }
@@ -84,6 +92,17 @@ textarea { resize: vertical; }
 .ben .xo button:hover, .ben .xo button:focus-visible { background: var(--o); }
 .ben .xo .ra { color: var(--bao); }
 .ben .xo :focus-visible { outline-color: var(--link); outline-offset: -2px; }
+/* Thu gọn: chỉ còn biểu tượng, chữ mờ đi nhưng trình đọc màn hình vẫn đọc được */
+@media (min-width: 901px) {
+  :root:has(.ben[data-thu]) { --ben: 72px; }
+  .ben .logo, .ben .ai { transition: padding 0.3s cubic-bezier(0.2, 0.9, 0.3, 1), background-color 0.25s; }
+  .ben[data-thu] .logo { padding-left: 4px; }
+  .ben[data-thu] .ai { padding-inline: 5px; }
+  .ben[data-thu] :is(.logo b, .chu, .ten, .ai > svg) { opacity: 0; }
+  .ben[data-thu] .xo { inset-inline: 0 auto; width: 232px; }
+  .ben[data-thu] nav a::after, .ben .nut-thu::after { content: attr(data-ten); position: absolute; left: calc(100% + 14px); top: 50%; z-index: 1; padding: 7px 12px; border-radius: 8px; background: var(--chu); color: var(--nen); font-size: 13px; font-weight: 500; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transform: translate(-4px, -50%); transition: opacity 0.15s, transform 0.15s, visibility 0s 0.15s; }
+  .ben[data-thu] nav a:is(:hover, :focus-visible)::after, .ben .nut-thu:is(:hover, :focus-visible)::after { opacity: 1; visibility: visible; transform: translate(0, -50%); transition-delay: 0.25s, 0.25s, 0.25s; }
+}
 .thanh-tren, .man { display: none; }
 .noi-dung { container: trang / inline-size; margin-left: var(--ben); --le: max(24px, calc((100vw - var(--ben) - 1200px) / 2)); }
 main > .dai, main > div > .dai { animation: hien 0.28s ease-out; }
@@ -224,7 +243,8 @@ dialog .hang.cuoi { margin-top: 16px; }
   .noi-dung { --le: 16px; }
   .thanh-tren { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
   .thanh-tren b { font-size: 18px; }
-  .ben .logo .hinh { display: inline-flex; }
+  .ben .logo .nut-dong { display: inline-flex; }
+  .ben .logo .nut-thu { display: none; }
   .ben { width: min(288px, 84vw); visibility: hidden; transform: translateX(-100%); transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0s 0.32s; }
   .ben[data-mo] { visibility: visible; transform: none; transition-delay: 0s; }
   .man { display: block; position: fixed; inset: 0; z-index: 7; background: rgb(6 20 28 / 0.55); opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0s 0.25s; }

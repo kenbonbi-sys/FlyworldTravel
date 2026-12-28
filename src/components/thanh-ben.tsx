@@ -1,5 +1,5 @@
 'use client'
-import { ChartColumn, ChevronsUpDown, KeyRound, LogOut, Menu as BaGach, ReceiptText, TicketsPlane, Users, X, type LucideIcon } from 'lucide-react'
+import { ChartColumn, ChevronsUpDown, KeyRound, LogOut, Menu as BaGach, PanelLeftClose, PanelLeftOpen, ReceiptText, TicketsPlane, Users, X, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -11,9 +11,10 @@ import { HopThoai, useBao } from './khung'
 type Muc = { href: string; ten: string; hinh: LucideIcon }
 
 /** Menu bên trái. Màn hình nhỏ thì thành ngăn kéo, mở bằng nút ba gạch ở thanh trên cùng */
-export function ThanhBen({ hoTen, tenDangNhap, vaiTro }: { hoTen: string; tenDangNhap: string; vaiTro: VaiTro }) {
+export function ThanhBen({ hoTen, tenDangNhap, vaiTro, thuSan }: { hoTen: string; tenDangNhap: string; vaiTro: VaiTro; thuSan: boolean }) {
   const p = usePathname()
   const [mo, datMo] = useState(false)
+  const [thu, datThu] = useState(thuSan)
   const [doi, datDoi] = useState(false)
   const nutMo = useRef<HTMLButtonElement>(null)
   const nutDong = useRef<HTMLButtonElement>(null)
@@ -24,6 +25,25 @@ export function ThanhBen({ hoTen, tenDangNhap, vaiTro }: { hoTen: string; tenDan
       : []),
     ...(vaiTro === 'super_admin' ? [{ href: '/tai-khoan', ten: 'Quản lí Nhân sự', hinh: Users }] : []),
   ]
+
+  // Nhớ bằng cookie để server vẽ đúng ngay từ đầu, tải lại trang không bị giật từ rộng sang hẹp
+  const doiThu = (v: boolean) => {
+    datThu(v)
+    document.cookie = `flw_menu=${v ? 'thu' : 'mo'}; path=/; max-age=31536000; samesite=lax`
+  }
+  useEffect(() => {
+    const phim = (e: KeyboardEvent) => {
+      // Dùng mã phím chứ không dùng chữ, vì bộ gõ tiếng Việt có thể đổi chữ
+      if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.altKey || e.code !== 'KeyB') return
+      // Chặn trình duyệt bật tắt thanh dấu trang, vốn cũng dùng phím này
+      e.preventDefault()
+      if (e.repeat || document.querySelector('dialog[open]')) return
+      if (matchMedia('(min-width: 901px)').matches) doiThu(!thu)
+      else datMo(!mo)
+    }
+    document.addEventListener('keydown', phim)
+    return () => document.removeEventListener('keydown', phim)
+  }, [thu, mo])
 
   useEffect(() => datMo(false), [p])
   useEffect(() => {
@@ -54,10 +74,14 @@ export function ThanhBen({ hoTen, tenDangNhap, vaiTro }: { hoTen: string; tenDan
         <b>Flyworld Travel</b>
       </div>
       <div className="man" data-mo={mo ? '' : undefined} onClick={() => datMo(false)} />
-      <aside id="thanh-ben" className="ben" data-mo={mo ? '' : undefined}>
+      <aside id="thanh-ben" className="ben" data-mo={mo ? '' : undefined} data-thu={thu ? '' : undefined}>
         <div className="logo">
           <b>Flyworld Travel</b>
-          <button ref={nutDong} className="hinh" aria-label="Đóng menu" onClick={() => { datMo(false); nutMo.current?.focus() }}><X size={20} /></button>
+          <button className="hinh nut-thu" aria-label={thu ? 'Mở rộng menu' : 'Thu gọn menu'} aria-expanded={!thu} aria-controls="thanh-ben" aria-keyshortcuts="Control+Shift+B"
+            data-ten={`${thu ? 'Mở rộng' : 'Thu gọn'} (Ctrl+Shift+B)`} onClick={() => doiThu(!thu)}>
+            {thu ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+          </button>
+          <button ref={nutDong} className="hinh nut-dong" aria-label="Đóng menu" onClick={() => { datMo(false); nutMo.current?.focus() }}><X size={20} /></button>
         </div>
         <DanhMuc muc={muc} bamXong={() => datMo(false)} />
         <TaiKhoanToi hoTen={hoTen} tenDangNhap={tenDangNhap} vaiTro={vaiTro} doiMatKhau={() => { datMo(false); datDoi(true) }} />
@@ -94,9 +118,9 @@ function DanhMuc({ muc, bamXong }: { muc: Muc[]; bamXong: () => void }) {
     <nav ref={nav} aria-label="Các trang" data-do={vien ? '' : undefined}>
       {vien && <i className="vien-truot" aria-hidden="true" style={{ height: vien.h, transform: `translateY(${vien.y}px)` }} />}
       {muc.map(({ href, ten, hinh: Hinh }) => (
-        <Link key={href} href={href} aria-current={p === href ? 'page' : undefined} data-chon={chon === href ? '' : undefined}
+        <Link key={href} href={href} aria-current={p === href ? 'page' : undefined} data-chon={chon === href ? '' : undefined} data-ten={ten}
           onNavigate={() => { datBam(href); bamXong() }}>
-          <Hinh size={19} strokeWidth={1.9} aria-hidden="true" />{ten}
+          <Hinh size={19} strokeWidth={1.9} aria-hidden="true" /><span className="chu">{ten}</span>
         </Link>
       ))}
     </nav>
