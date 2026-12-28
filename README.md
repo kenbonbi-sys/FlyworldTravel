@@ -70,7 +70,7 @@ Lệnh sau in ra mật khẩu super admin **một lần duy nhất**. Đăng nh�
 1. Đẩy code lên GitHub. **Nên để repo private**, vì code có tên công ty khách và cách tính công nợ.
 2. Netlify: Add new project, Import from GitHub, chọn repo. Vercel: Add New, Project, chọn repo. Cả hai tự nhận ra Next.js.
 3. Thêm biến môi trường `DATABASE_URL` chép từ `.env.local` trên máy. Đây là biến duy nhất cần có. Không đặt tên bắt đầu bằng `NEXT_PUBLIC_`, vì như vậy mật khẩu database sẽ lộ ra trình duyệt.
-   Với Vercel thì chạy `npm run gui-env-vercel` là xong, khỏi dán tay.
+   Với Vercel thì chạy `npm run len-web`: lệnh gửi biến này lên, deploy lại rồi tự kiểm tra web đã nối được database chưa. Đổi mật khẩu database thì chạy lại lệnh này.
 4. Deploy, mở địa chỉ web, đăng nhập, vào **Tài khoản** tạo tài khoản cho nhân viên.
 
 ### Sao lưu

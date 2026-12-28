@@ -17,7 +17,8 @@
     "tao-admin": "tsx scripts/tao-admin.ts",
     "du-lieu-mau": "tsx --conditions=react-server scripts/du-lieu-mau.ts",
     "noi-supabase": "tsx scripts/noi-supabase.ts",
-    "gui-env-vercel": "tsx scripts/gui-env-vercel.ts"
+    "gui-env-vercel": "tsx scripts/gui-env-vercel.ts",
+    "len-web": "tsx scripts/gui-env-vercel.ts https://flyworld-travel-lac.vercel.app"
   },
   "dependencies": {
     "exceljs": "^4.4.0",
