@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import * as XLSX from 'xlsx'
 import { fileBangKe } from '../scripts/bang-ke-mau'
 import { docBangKe } from '@/lib/bang-ke'
 import { chuaToiGioNote, chuanCongTy, congThang, homNay, laNgay, quaHanNote, tinhTien } from '@/lib/co-ban'
 import { doiChieu, type VeDoiChieu } from '@/lib/doi-chieu'
+import { docSoCongNo } from '@/lib/so-cong-no'
 import { docDoanDan, docNote, type NguCanh } from '@/lib/doc-note'
 
 describe('số tiền và ngày', () => {
@@ -48,6 +50,32 @@ describe('đọc note', () => {
     const kq = docDoanDan('AN PHÁT - 1.000 (Lan)\nABC12D SGN-HAN\n\nAN PHÁT - 2.000 (Lan)\nXYZ34E SGN-HAN\n\nAN PHÁT - 3.000 (Lan)\nSGN-DAD', nc)
     expect(kq).toMatchObject({ kieu: 'nhieu', thieuCode: 1 })
     expect(kq.kieu === 'nhieu' && kq.ve.map(v => v.code)).toEqual(['ABC12D', 'XYZ34E'])
+  })
+})
+
+describe('sổ công nợ của công ty', () => {
+  const file = (dong: unknown[][]) => {
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Ngày', 'Booker', 'QT', 'QN', 'Hành khách', 'Hãng', 'Code', 'Số vé', 'Chặng bay', 'Ngày đi', 'Công ty', 'Giá bán', 'Phải trả BGT'], ...dong]), 'Công nợ')
+    return new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer)
+  }
+  const nam = new Date().getFullYear()
+  it('đọc loại vé, vé trễ, ô ngày gộp và đếm dòng thiếu', () => {
+    const s = docSoCongNo(file([
+      [`16/12/${nam}`, 'Lan', '', 'trễ', 'Khach Mot', 'VJ', 'zz11a2', 'ZZ11A2', 'SGN-HAN', `17/12/${nam}`, 'lô 97', 2000000, 1800000],
+      [null, 'Lan', '', 'đổi', 'KHACH HAI', 'VN', 'YY22B3', '738-1', 'SGN-HAN (ĐỔI VÉ)', `17/12/${nam}`, 'PVEP-HCM', '1,500,000', 1500000],
+      [null, 'Lan', 1, '', '', 'VN', 'KHONG1', '', 'SGN-SIN', '', 'X', 1, 1],
+    ]))!
+    expect(s.boQua).toBe(1)
+    expect(s.ve).toMatchObject([
+      { ngay_xuat: `${nam}-12-16`, loai: 'Đã xuất', tre: true, code: 'ZZ11A2', cong_ty: 'LÔ 97', gia_ban: 2000000, phai_tra: 1800000 },
+      { ngay_xuat: `${nam}-12-16`, loai: 'Đổi vé', tre: false, chang: 'SGN-HAN', cong_ty: 'PVEP HCM', gia_ban: 1500000 },
+    ])
+  })
+  it('không nhầm bảng kê BGT với sổ công nợ', () => {
+    const bgt = fileBangKe({ tu: '2026-12-01', den: '2026-12-02', dong: [{ ngay: '2026-12-01', so_ct: 'A', t: 'S', ten: 'B', tien: 1 }] })
+    expect(docSoCongNo(bgt)).toBeNull()
+    expect(docBangKe(file([]))).toBeNull()
   })
 })
 

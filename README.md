@@ -10,7 +10,7 @@ Next.js 16, Postgres, đăng nhập bằng tài khoản do super admin tạo.
 |---|---|---|---|
 | Note vé, sửa vé, xem vé chưa note | có | có | có |
 | Xem giá phải trả BGT, công nợ, lãi | không | có | có |
-| Nạp bảng kê BGT, đối chiếu, tải Excel | không | có | có |
+| Nạp bảng kê BGT hoặc sổ công nợ, đối chiếu, tải Excel | không | có | có |
 | Ghi tiền thu của khách, chi phí | không | có | có |
 | Lưu vé khi chưa tới giờ note hoặc chưa có công nợ BGT | không | không | có |
 | Tạo, khóa, đổi quyền, đặt lại mật khẩu | không | không | có |
@@ -85,11 +85,12 @@ Gói Supabase miễn phí không sao lưu. Đây là dữ liệu tiền bạc n�
 - Giá phải trả BGT và hoa hồng tự lấy từ bảng kê. Quản lý gõ tay thì ưu tiên số gõ tay.
 - Lãi gộp = giá bán - phải trả BGT - phải trả HNH - phải trả NCC khác. Hoa hồng và phí BGT tính ngoài vé không tự trừ hay cộng vào lãi, trang Tổng quan có nhắc số này.
 - Các "LÔ ..." ghi riêng ở từng vé nhưng công nợ cộng chung vào PVEP HCM.
+- Nút **Nạp file Excel** nhận hai loại file và tự phân biệt: bảng kê của BGT, hoặc sổ CÔNG NỢ của công ty (cũng là file app tải ra). Sổ công nợ thì app cho xem trước rồi mới nhập, vé đã có chỉ được điền ô còn trống nên nạp lại không sinh vé trùng.
 - Mỗi tháng một bảng kê. Nạp bản mới thì thay bản cũ của tháng đó. App báo số vé BGT đổi giá và số vé biến mất so với bản trước.
 
 ## Code nằm ở đâu
 
-- `src/lib`: nghiệp vụ thuần, không đụng database. `doc-note.ts` đọc note, `bang-ke.ts` đọc file BGT, `doi-chieu.ts` so hai bên.
+- `src/lib`: nghiệp vụ thuần, không đụng database. `doc-note.ts` đọc note, `bang-ke.ts` đọc file BGT, `so-cong-no.ts` đọc sổ công nợ công ty, `doi-chieu.ts` so hai bên.
 - `src/server`: đọc ghi database, đăng nhập, phân quyền.
 - `src/app`: các trang và server action. `src/components`: giao diện.
 - `db`: schema. Muốn đổi bảng thì thêm file `0002_...sql`, không sửa file đã chạy.

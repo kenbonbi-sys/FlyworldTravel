@@ -13,7 +13,7 @@ export async function napBangKe(u: NguoiDung, tenFile: string, noiDung: ArrayBuf
   } catch {
     k = null
   }
-  if (!k) throw new LoiNguoiDung('Không đọc được. Cần file bảng kê XLS trong mail công nợ của BGT.')
+  if (!k) throw new LoiNguoiDung('Không đọc được. App nhận hai loại: bảng kê XLS trong mail của BGT, hoặc sổ CÔNG NỢ của công ty có các cột Hành khách, Code, Công ty, Giá bán.')
   const b = k
   const ky = b.tu.slice(0, 7)
 

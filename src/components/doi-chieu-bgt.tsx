@@ -1,12 +1,13 @@
 'use client'
 import Link from 'next/link'
 import { useState } from 'react'
-import { duyetKhac, napBangKe } from '@/app/actions/quan-ly'
+import { duyetKhac, napFile } from '@/app/actions/quan-ly'
 import { homNay, ngayVN, tenKy, tien } from '@/lib/co-ban'
 import { tenKhachBangKe } from '@/lib/doi-chieu'
 import type { TomTatBangKe, khoangNgay, soNgay } from '@/server/bang-ke'
+import type { XemSo } from '@/server/so-cong-no'
 import type { GoiY } from '@/server/ve'
-import { useBao } from './khung'
+import { XacNhan, useBao } from './khung'
 import { useLoc } from './man-ve'
 import { SuaVe } from './sua-ve'
 
@@ -19,21 +20,25 @@ export function DoiChieuBgt(p: {
   const [nap, datNap] = useState(false)
   const [loi, datLoi] = useState('')
   const [kqNap, datKqNap] = useState('')
+  const [cho, datCho] = useState<{ file: File; so: XemSo } | null>(null)
   const [mo, datMo] = useState<Muc | ''>('')
   const [sua, datSua] = useState<number | null>(null)
   const { khoang, ngay, kq } = p
 
-  const guiFile = async (f: File | undefined) => {
+  const guiFile = async (f: File | undefined, xacNhan = false) => {
     if (!f) return
     datNap(true)
     datLoi('')
     datKqNap('')
     const d = new FormData()
     d.set('file', f)
-    const r = await napBangKe(d).catch(() => ({ loi: 'Không gửi được file. Kiểm tra mạng, hoặc file quá 3.9 MB.' }))
+    if (xacNhan) d.set('xac_nhan', '1')
+    const r = await napFile(d).catch(() => ({ loi: 'Không gửi được file. Kiểm tra mạng, hoặc file quá 3.9 MB.' }))
     datNap(false)
+    datCho(null)
     if ('loi' in r) return datLoi(r.loi)
-    datKqNap(r.thongBao)
+    if ('xemSo' in r && r.xemSo) return datCho({ file: f, so: r.xemSo })
+    if ('thongBao' in r && r.thongBao) datKqNap(r.thongBao)
   }
   const tong = <T,>(l: T[], f: (x: T) => number) => l.reduce((a, x) => a + f(x), 0)
   const o = (k: Muc | null, nhan: string, so: number, phu: string, canh = false) => {
@@ -46,7 +51,7 @@ export function DoiChieuBgt(p: {
       <div className="hang">
         <h2>Đối chiếu với BGT</h2>
         <label className="nut chinh tep">
-          {nap ? 'Đang đọc bảng kê' : 'Nạp bảng kê BGT'}
+          {nap ? 'Đang đọc file' : 'Nạp file Excel'}
           <input type="file" accept=".xls,.xlsx" disabled={nap} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; guiFile(f) }} />
         </label>
       </div>
@@ -56,7 +61,11 @@ export function DoiChieuBgt(p: {
       {!khoang || !ngay || !kq ? (
         <div className="khoi">
           <p className="dam">Chưa có bảng kê BGT để so.</p>
-          <p className="ghi">Nạp file XLS trong mail công nợ của BGT. App sẽ tự so với vé nhân viên đã note và chỉ ra vé nào chưa note, vé nào lệch.</p>
+          <p className="ghi" style={{ marginTop: 6 }}>Bấm <b>Nạp file Excel</b>. App tự nhận ra hai loại file:</p>
+          <ul className="ghi" style={{ margin: '6px 0 0', paddingLeft: 20 }}>
+            <li><b>Bảng kê của BGT</b> (bên bán vé gửi qua mail): app so với vé đã note, chỉ ra vé nào chưa note, vé nào lệch.</li>
+            <li><b>Sổ CÔNG NỢ của công ty</b> (file bạn đang dùng, có công ty khách và giá bán): app đưa các vé đó vào danh sách.</li>
+          </ul>
         </div>
       ) : (
         <div className={dang ? 'khoi dang-tai' : 'khoi'}>
@@ -139,6 +148,20 @@ export function DoiChieuBgt(p: {
             </tbody>
           </table>
         </details>
+      )}
+      {cho && (
+        <XacNhan hoi={`Nhập ${cho.so.tong} vé từ sổ công nợ?`} nut={cho.so.moi || cho.so.themO ? 'Nhập vào app' : 'Đóng'} khong="Thôi" dong={() => datCho(null)}
+          lam={async () => { if (cho.so.moi || cho.so.themO) await guiFile(cho.file, true); else datCho(null) }}>
+          <p className="ghi" style={{ marginTop: 8 }}>File này là sổ công nợ của công ty, không phải bảng kê BGT.</p>
+          <table style={{ marginTop: 8 }}><tbody>
+            <tr><td>Ngày xuất</td><td className="p">{ngayVN(cho.so.tu)} đến {ngayVN(cho.so.den)}</td></tr>
+            <tr><td><b>Vé mới</b></td><td className="p"><b>{cho.so.moi}</b></td></tr>
+            {cho.so.themO > 0 && <tr><td>Vé đã có, điền thêm ô trống</td><td className="p">{cho.so.themO}</td></tr>}
+            {cho.so.daCo > 0 && <tr><td>Vé đã có đủ, giữ nguyên</td><td className="p">{cho.so.daCo}</td></tr>}
+            {cho.so.boQua > 0 && <tr><td>Dòng thiếu tên khách hoặc ngày, bỏ qua</td><td className="p">{cho.so.boQua}</td></tr>}
+            <tr><td>Tổng giá bán trong file</td><td className="p">{tien(cho.so.gia_ban)}</td></tr>
+          </tbody></table>
+        </XacNhan>
       )}
       {sua != null && <SuaVe key={sua} id={sua} goiY={p.goiY} dong={() => datSua(null)} />}
     </section>

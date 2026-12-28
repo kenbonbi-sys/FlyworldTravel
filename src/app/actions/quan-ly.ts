@@ -1,20 +1,31 @@
 'use server'
 import { refresh } from 'next/cache'
 import { LOAI_CHI_PHI, homNay, laKy, laNgay, tinhTien } from '@/lib/co-ban'
+import { docSoCongNo } from '@/lib/so-cong-no'
 import { napBangKe as nap } from '@/server/bang-ke'
 import { chay } from '@/server/chay'
 import { db } from '@/server/db'
 import { canQuyen } from '@/server/phien'
 import { LoiNguoiDung } from '@/server/quyen'
+import { nhapSo, xemSo } from '@/server/so-cong-no'
 import * as ve from '@/server/ve'
 
-export async function napBangKe(f: FormData) {
+/** Nhận bảng kê BGT hoặc sổ công nợ của công ty. Sổ thì trả bản xem trước, có xac_nhan mới ghi */
+export async function napFile(f: FormData) {
   return chay(async () => {
     const u = await canQuyen('quan_ly')
     const file = f.get('file')
     if (!(file instanceof File) || !file.size) throw new LoiNguoiDung('Chưa chọn file.')
     if (file.size > 3_900_000) throw new LoiNguoiDung('File quá lớn, tối đa 3.9 MB.')
-    const thongBao = await nap(u, file.name, await file.arrayBuffer())
+    const noiDung = await file.arrayBuffer()
+    let so = null
+    try {
+      so = docSoCongNo(noiDung)
+    } catch {
+      // Không phải file Excel, để bước đọc bảng kê báo lỗi
+    }
+    if (so && f.get('xac_nhan') !== '1') return { xemSo: await xemSo(so) }
+    const thongBao = so ? await nhapSo(u, so) : await nap(u, file.name, noiDung)
     refresh()
     return { thongBao }
   })

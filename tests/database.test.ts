@@ -26,6 +26,9 @@ describe.skipIf(!coDb)('ghi vé, nạp bảng kê, báo cáo', async () => {
   const bk = await import('@/server/bang-ke')
   const bc = await import('@/server/bao-cao')
   const tk = await import('@/server/tai-khoan')
+  const so = await import('@/server/so-cong-no')
+  const { docSoCongNo } = await import('@/lib/so-cong-no')
+  const { fileCongNo } = await import('@/server/excel')
   type U = Parameters<typeof veS.themVe>[0]
   let chu: U, ql: U, nv: U
   // Lấy ngày đã qua hạn mở note để không phụ thuộc giờ chạy test
@@ -135,6 +138,32 @@ describe.skipIf(!coDb)('ghi vé, nạp bảng kê, báo cáo', async () => {
     expect((await bc.tongKetThang(ky)).tong_no).toBe(cn.reduce((a, c) => a + c.tong_no, 0))
     // Lưới công nợ và báo cáo phải ra cùng một số lãi
     expect((await bc.bangCongNo({ ky, nhom: '', q: '' })).tong.lai).toBe(thang.lai_gop)
+  })
+
+  it('tải Excel ra rồi nạp lại: không sinh vé trùng, vào database trống thì ra y nguyên', async () => {
+    const truoc = await bc.bangCongNo({ ky: '', nhom: '', q: '' })
+    const file = docSoCongNo(new Uint8Array((await fileCongNo(truoc.ve, 'Công nợ')) as ArrayBuffer))!
+    expect(file).toMatchObject({ boQua: 0, ve: { length: truoc.tong.dong } })
+    expect(await so.xemSo(file)).toMatchObject({ moi: 0, tong: truoc.tong.dong })
+    await so.nhapSo(ql, file)
+    expect((await bc.bangCongNo({ ky: '', nhom: '', q: '' })).tong).toEqual(truoc.tong)
+
+    // Bỏ hết vé cũ rồi nhập từ file
+    const cu = await db()`update ve set xoa_luc = now() where xoa_luc is null returning id`
+    expect(await so.nhapSo(ql, file)).toContain(`Đã nhập ${truoc.tong.dong} vé mới`)
+    const sau = await bc.bangCongNo({ ky: '', nhom: '', q: '' })
+    expect(sau.tong).toEqual(truoc.tong)
+    const cot = (v: (typeof sau.ve)[number]) => [v.ngay_xuat, v.loai, v.tuyen, v.tre, v.code, v.hanh_khach, v.so_ve, v.chang, v.ngay_di, v.cong_ty, v.gia_ban, v.phai_tra_tinh, v.lai, v.nguoi].join('|')
+    expect(sau.ve.map(cot).sort()).toEqual(truoc.ve.map(cot).sort())
+    await db()`delete from ve where xoa_luc is null`
+    await db()`update ve set xoa_luc = null where id = any(${cu.map(v => v.id)})`
+  })
+
+  it('nạp sổ vào vé đang có thì chỉ điền ô trống, không ghi đè', async () => {
+    const [v] = await db()`select * from ve_tinh where code = 'CHUA01'`
+    const [dongSo] = docSoCongNo(new Uint8Array((await fileCongNo((await bc.bangCongNo({ ky: '', nhom: '', q: 'CHUA01' })).ve, 'x')) as ArrayBuffer))!.ve
+    expect(await so.nhapSo(ql, { ve: [{ ...dongSo, gia_ban: 9, hd_vao: 'HD77' }], boQua: 0 })).toContain('1 vé đã có được điền thêm')
+    expect((await db()`select gia_ban, hd_vao from ve where id = ${v.id}`)[0]).toMatchObject({ gia_ban: v.gia_ban, hd_vao: 'HD77' })
   })
 
   it('hai người lưu cùng lúc vẫn đối chiếu đúng', async () => {
