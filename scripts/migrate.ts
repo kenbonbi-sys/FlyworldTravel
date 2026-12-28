@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import postgres from 'postgres'
 import { chuoiKetNoi } from './env'
 
-const sql = postgres(chuoiKetNoi(), { max: 1, prepare: false, onnotice: () => {} })
+const sql = postgres(chuoiKetNoi(), { max: 1, prepare: false, max_pipeline: 1, onnotice: () => {} })
 try {
   await sql`create table if not exists _migrations (ten text primary key, luc timestamptz not null default now())`
   await sql`alter table _migrations enable row level security`

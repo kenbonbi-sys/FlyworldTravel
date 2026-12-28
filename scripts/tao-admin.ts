@@ -12,7 +12,7 @@ if (!ten || !/^[a-z0-9]{2,30}$/.test(ten)) {
   console.error('Cách dùng: npm run tao-admin -- <tên đăng nhập, chữ thường không dấu> "<Họ tên>"')
   process.exit(1)
 }
-const sql = postgres(chuoiKetNoi(), { max: 1, prepare: false })
+const sql = postgres(chuoiKetNoi(), { max: 1, prepare: false, max_pipeline: 1 })
 try {
   const mk = taoMatKhau()
   const h = await bamMatKhau(mk)

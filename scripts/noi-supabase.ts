@@ -30,7 +30,7 @@ if (!mk) {
 
 // Ký tự như @ ! # được đổi thành mã ở đây, nên mật khẩu kiểu nào cũng dùng được
 const url = mau.replace(/\[YOUR-[A-Z-]*PASSWORD\]/, () => encodeURIComponent(mk))
-const sql = postgres(url, { max: 1, prepare: false, connect_timeout: 15, ssl: /@127\.0\.0\.1/.test(url) ? false : 'require' })
+const sql = postgres(url, { max: 1, prepare: false, max_pipeline: 1, connect_timeout: 15, ssl: /@127\.0\.0\.1/.test(url) ? false : 'require' })
 try {
   await sql`select 1`
 } catch (e) {

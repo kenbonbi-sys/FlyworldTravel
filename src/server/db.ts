@@ -14,6 +14,11 @@ function noi() {
   return postgres(url, {
     // Supabase Transaction pooler (cổng 6543) không giữ prepared statement
     prepare: false,
+    // Supavisor trước bản 2.10 treo khi nhận nhiều câu dồn trên một kết nối, nên gửi từng câu một.
+    // Xem mục Supavisor trong README của postgres. Đo thử 29/12/2026: bỏ dòng này là app đứng chờ mãi
+    max_pipeline: 1,
+    // Có trục trặc thì báo lỗi sau 30 giây chứ không treo
+    query_timeout: 30,
     max: 5,
     idle_timeout: 20,
     connect_timeout: 15,
