@@ -1,0 +1,146 @@
+'use client'
+import Link from 'next/link'
+import { useState } from 'react'
+import { duyetKhac, napBangKe } from '@/app/actions/quan-ly'
+import { homNay, ngayVN, tenKy, tien } from '@/lib/co-ban'
+import { tenKhachBangKe } from '@/lib/doi-chieu'
+import type { TomTatBangKe, khoangNgay, soNgay } from '@/server/bang-ke'
+import type { GoiY } from '@/server/ve'
+import { useBao } from './khung'
+import { useLoc } from './man-ve'
+import { SuaVe } from './sua-ve'
+
+type Muc = 'chua' | 'lech' | 'phi'
+export function DoiChieuBgt(p: {
+  khoang: Awaited<ReturnType<typeof khoangNgay>>; ngay: string | null; kq: Awaited<ReturnType<typeof soNgay>> | null; bangKe: TomTatBangKe[]; goiY: GoiY
+}) {
+  const bao = useBao()
+  const { dang, dat } = useLoc()
+  const [nap, datNap] = useState(false)
+  const [loi, datLoi] = useState('')
+  const [kqNap, datKqNap] = useState('')
+  const [mo, datMo] = useState<Muc | ''>('')
+  const [sua, datSua] = useState<number | null>(null)
+  const { khoang, ngay, kq } = p
+
+  const guiFile = async (f: File | undefined) => {
+    if (!f) return
+    datNap(true)
+    datLoi('')
+    datKqNap('')
+    const d = new FormData()
+    d.set('file', f)
+    const r = await napBangKe(d).catch(() => ({ loi: 'Không gửi được file. Kiểm tra mạng, hoặc file quá 3.9 MB.' }))
+    datNap(false)
+    if ('loi' in r) return datLoi(r.loi)
+    datKqNap(r.thongBao)
+  }
+  const tong = <T,>(l: T[], f: (x: T) => number) => l.reduce((a, x) => a + f(x), 0)
+  const o = (k: Muc | null, nhan: string, so: number, phu: string, canh = false) => {
+    const than = <><b className={canh && so ? 'bao' : undefined} style={{ fontSize: 26 }}>{so}</b><span>{nhan}</span><small>{phu}</small></>
+    return k && so ? <button key={nhan} aria-expanded={mo === k} onClick={() => datMo(mo === k ? '' : k)}>{than}</button> : <div key={nhan}>{than}</div>
+  }
+
+  return (
+    <section className="dai">
+      <div className="hang">
+        <h2>Đối chiếu với BGT</h2>
+        <label className="nut chinh tep">
+          {nap ? 'Đang đọc bảng kê' : 'Nạp bảng kê BGT'}
+          <input type="file" accept=".xls,.xlsx" disabled={nap} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; guiFile(f) }} />
+        </label>
+      </div>
+      {loi && <p className="bao" role="alert" style={{ marginTop: 10 }}>{loi}</p>}
+      {kqNap && <p className="khoi dam" role="status">{kqNap}</p>}
+
+      {!khoang || !ngay || !kq ? (
+        <div className="khoi">
+          <p className="dam">Chưa có bảng kê BGT để so.</p>
+          <p className="ghi">Nạp file XLS trong mail công nợ của BGT. App sẽ tự so với vé nhân viên đã note và chỉ ra vé nào chưa note, vé nào lệch.</p>
+        </div>
+      ) : (
+        <div className={dang ? 'khoi dang-tai' : 'khoi'}>
+          <div className="so-ngay">
+            <button className="vien" aria-label="Ngày trước" disabled={ngay <= khoang.tu} onClick={() => dat({ ngay: khoang.ngay[khoang.ngay.findIndex(x => x.ngay === ngay) + 1]?.ngay ?? ngay })}>‹</button>
+            <label>So với BGT ngày
+              <select value={ngay} onChange={e => dat({ ngay: e.target.value })}>
+                {khoang.ngay.map(x => <option key={x.ngay} value={x.ngay}>{ngayVN(x.ngay)}{x.thieu ? `, chưa note ${x.thieu}` : ''}</option>)}
+              </select>
+            </label>
+            <button className="vien" aria-label="Ngày sau" disabled={ngay >= khoang.den} onClick={() => dat({ ngay: khoang.ngay[khoang.ngay.findIndex(x => x.ngay === ngay) - 1]?.ngay ?? ngay })}>›</button>
+          </div>
+          <div className="o-dem">
+            {o(null, 'Vé BGT', kq.coTien.length, tien(tong(kq.coTien, r => r.phai_tra)))}
+            {o(null, 'Đã note', kq.coTien.length - kq.chuaNote.length, tien(tong(kq.coTien, r => r.phai_tra) - tong(kq.chuaNote, r => r.phai_tra)))}
+            {o('chua', 'Chưa note', kq.chuaNote.length, kq.chuaNote.length ? tien(tong(kq.chuaNote, r => r.phai_tra)) : '', true)}
+            {o('lech', 'Lệch', kq.lech.length, '', true)}
+            {o('phi', 'Phí khác', kq.phi.length, kq.phi.length ? tien(tong(kq.phi, x => x.so_tien)) : '')}
+          </div>
+          {kq.khongTien > 0 && <p className="ghi" style={{ marginTop: 8 }}>Không tính {kq.khongTien} vé hủy, 0 đồng</p>}
+
+          {mo === 'chua' && kq.chuaNote.length > 0 && (
+            <>
+              <div className="ds">
+                {kq.chuaNote.map(r => (
+                  <div key={r.id}>
+                    <p><b>{r.code || r.so_ct}</b> {tenKhachBangKe(r.ten_khach).join(', ')}{r.loai === 'R' && ' (hoàn)'}<span className="phu">Số vé {r.so_ct}</span></p>
+                    <span className="p">{tien(r.phai_tra)}</span>
+                  </div>
+                ))}
+              </div>
+              <p style={{ marginTop: 10 }}><Link href={`/ve?ngay=${ngay}`}>Mở trang Vé xuất ngày này để note</Link></p>
+            </>
+          )}
+          {mo === 'lech' && kq.lech.length > 0 && (
+            <div className="ds">
+              {kq.lech.map(v => (
+                <div key={v.id}>
+                  <p>
+                    <b>{v.code}</b> {v.hanh_khach.replace(/\n/g, ', ')}{v.nguoi && <span className="ghi"> ({v.nguoi})</span>}
+                    {v.dc_trang_thai === 'khong' ? <span className="phu bao">BGT không có vé này</span> : v.dc_loi.map((e, i) => (
+                      <span key={i} className="phu">{e.nhan}: ghi {e.ghi.replace(/\n/g, ', ') || 'trống'}, {/^BGT /.test(e.bgt) ? '' : 'BGT '}<b>{e.bgt.replace(/\n/g, ', ')}</b></span>
+                    ))}
+                  </p>
+                  <button className="nho" onClick={() => datSua(v.id)}>Sửa</button>
+                  {v.dc_trang_thai === 'lech' && v.dc_phai_tra != null && (
+                    <button className="nho" title="Giữ thông tin trên web, giá phải trả lấy theo BGT" onClick={async () => {
+                      const r = await duyetKhac(v.id)
+                      bao('loi' in r ? r.loi : `Đã giữ thông tin trên web và lấy giá BGT cho ${v.code}`)
+                    }}>Web đúng</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          {mo === 'phi' && kq.phi.length > 0 && (
+            <div className="ds">{kq.phi.map(x => <div key={x.id}><p>{x.noi_dung || x.so_ct}</p><span className="p">{tien(x.so_tien)}</span></div>)}</div>
+          )}
+        </div>
+      )}
+
+      {p.bangKe.length > 0 && (
+        <details style={{ marginTop: 6 }}>
+          <summary>Công nợ của mình với BGT theo từng bảng kê</summary>
+          <table className="xep">
+            <thead><tr><th>Tháng</th><th>Từ, đến</th><th className="p">Nợ đầu kỳ</th><th className="p">Tiền vé</th><th className="p">Phí khác</th><th className="p">Đã trả BGT</th><th className="p">Nợ cuối kỳ</th><th>Nạp</th></tr></thead>
+            <tbody>
+              {p.bangKe.map(b => (
+                <tr key={b.id}>
+                  <td data-l="Tháng"><b>{tenKy(b.ky)}</b></td>
+                  <td data-l="Từ, đến">{ngayVN(b.tu)} đến {ngayVN(b.den)}</td>
+                  <td data-l="Nợ đầu kỳ" className="p">{b.no_dau_ky == null ? '' : tien(b.no_dau_ky)}</td>
+                  <td data-l="Tiền vé" className="p">{tien(b.tong_ve)}</td>
+                  <td data-l="Phí khác" className="p">{tien(b.tong_phi)}</td>
+                  <td data-l="Đã trả BGT" className="p">{tien(b.tong_thanh_toan)}</td>
+                  <td data-l="Nợ cuối kỳ" className="p"><b>{b.no_cuoi_ky == null ? '' : tien(b.no_cuoi_ky)}</b>{!!b.lech && <span className="phu bao">File cộng lại lệch {tien(b.lech)}</span>}</td>
+                  <td data-l="Nạp">{ngayVN(homNay(new Date(b.nap_luc).getTime()))}<span className="phu">{b.nguoi}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
+      {sua != null && <SuaVe key={sua} id={sua} goiY={p.goiY} dong={() => datSua(null)} />}
+    </section>
+  )
+}

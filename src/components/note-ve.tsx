@@ -1,0 +1,305 @@
+'use client'
+import { useEffect, useRef, useState } from 'react'
+import { docNote, nhoCongTy, themVe, xoaVe } from '@/app/actions/ve'
+import { chuaToiGioNote, dong as dongChu, has, hienSo, homNay, ngayVN, quaHanNote, tien, tinhTien, type Loi, type VeNhap } from '@/lib/co-ban'
+import type { CachLuu, KetQuaLuu } from '@/lib/ket-qua'
+import type { GoiY } from '@/server/ve'
+import { CacO, KhungChuaLuu, tuTinh, useTiGia, type Truong } from './form-ve'
+import { HopThoai, useBao } from './khung'
+
+const MAU = `CÔNG TY - người đặt - giá 1 khách (tên mình)
+Đoạn vé BGT dán ở dưới
+
+POC - 11.899 (Lan)
+HDC VP - Mr An - 11.220 (Lan)
+HDC TV - HD85 - Mr Bình - 442 (Lan)
+PVEP - đổi vé - 1.490 (Lan)
+PVEP - hoàn vé - 6.670 - phí hoàn 800 (Lan)
+HDC TV - Mr Bình - hành lý 20kg - 400 (Lan)
+LÔ 10 - Ms Chi - bữa ăn - 104đ (Lan)
+HDC VP - Mr An - nâng hạng Business - 4.100 (Lan)
+PVEP - đổi vé - gộp vé (Lan)`
+const CACH_GHI = `Nội địa: 11.220 là 11,220,000 đồng. Quốc tế: 442 là USD, tiền Việt thì thêm đ: 5.600đ
+Giá cả code: tổng 22.440
+Đổi, mua thêm: dán đoạn có số vé mới
+Hoàn vé: ghi số tiền trả khách`
+
+const TEN: Partial<Record<Truong, string>> = {
+  ngay_xuat: 'ngày xuất', cong_ty: 'công ty', hanh_khach: 'hành khách', code: 'code', chang: 'chặng', ngay_di: 'ngày đi', gia_ban: 'giá bán', ti_gia: 'tỉ giá USD',
+}
+const BAT_BUOC: Truong[] = ['ngay_xuat', 'cong_ty', 'hanh_khach', 'code', 'chang']
+function conThieu(v: VeNhap): Truong[] {
+  return (Object.keys(TEN) as Truong[]).filter(k =>
+    k === 'ti_gia' ? !!v.ngay_xuat && !!v.gia_usd && !v.ti_gia : k === 'gia_ban' ? !v.gia_ban && !(v.gia_usd && !v.ti_gia) : !v[k]?.trim(),
+  )
+}
+export type MoiVao = { luot: number; nhap: VeNhap } | null
+
+export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenToi: string; moiVao: MoiVao; moVe: (id: number) => void; daLuu: (ngay: string) => void }) {
+  const bao = useBao()
+  const trang: VeNhap = { loai: 'Đã xuất', booker: tenToi }
+  const [chu, datChu] = useState('')
+  const [tb, datTb] = useState('')
+  const [tbForm, datTbForm] = useState('')
+  const [v, datV] = useState<VeNhap>(trang)
+  const [tach, datTach] = useState(false)
+  const [soat, datSoat] = useState(false)
+  const [kq, datKq] = useState<KetQuaLuu | null>(null)
+  const [nhieu, datNhieu] = useState<{ ve: VeNhap[]; tong: number; boQua: number; thieuCode: number } | null>(null)
+  const [dang, datDang] = useState(false)
+  const [moMau, datMoMau] = useState(false)
+  const khung = useRef<HTMLFormElement>(null)
+  const oDan = useRef<HTMLTextAreaElement>(null)
+  const { tay, lay } = useTiGia(datV)
+  const thieu = soat ? new Set(conThieu(v)) : undefined
+
+  const nhacThieu = (n: VeNhap) => {
+    const m = conThieu(n)
+    datSoat(true)
+    setTimeout(() => {
+      const o = m[0] ? khung.current?.querySelector<HTMLElement>(`[data-o="${m[0]}"] :is(input, textarea, select)`) : khung.current?.querySelector<HTMLElement>('button.chinh')
+      o?.focus()
+    })
+    return m.length ? `Còn thiếu: ${m.map(k => TEN[k]).join(', ')}.` : 'Đủ rồi, bấm Lưu vé.'
+  }
+  const canhNgay = (n: VeNhap) => {
+    const c: string[] = []
+    if (n.ngay_xuat) {
+      const som = chuaToiGioNote(n.ngay_xuat, n.loai ?? '')
+      if (n.ngay_xuat > homNay()) c.push('Ngày xuất đang sau hôm nay, kiểm tra lại.')
+      else if (som) c.push(som)
+      else if (n.loai === 'Đã xuất' && quaHanNote(n.ngay_xuat)) c.push('Quá hạn note, vé này ghi trễ.')
+      if (n.ngay_di && n.ngay_di < n.ngay_xuat) c.push('Ngày bay trước ngày xuất, kiểm tra lại.')
+    }
+    return c.join(' ')
+  }
+
+  // Bấm "Note" ở một vé BGT chưa ai ghi: điền sẵn form
+  useEffect(() => {
+    if (!moiVao) return
+    const n = { ...trang, booker: v.booker || tenToi, ...moiVao.nhap }
+    tay.current = false
+    datKq(null)
+    datTach(false)
+    datV(n)
+    scrollTo({ top: 0, behavior: 'smooth' })
+    datTb(`Đã điền từ bảng kê BGT. ${nhacThieu(n)}`)
+    nhoCongTy(n.hanh_khach ?? '').then(r => {
+      if (!('ve' in r) || !r.ve) return
+      const cu = r.ve
+      const day = (x: VeNhap): VeNhap => ({ ...x, cong_ty: x.cong_ty || cu.cong_ty, phong: x.phong || cu.phong, nguoi_dat: x.nguoi_dat || cu.nguoi_dat, tau: x.tau || cu.tau })
+      datV(day)
+      datTb(`Đã điền từ bảng kê BGT. Công ty lấy theo vé trước: ${cu.cong_ty}. ${nhacThieu(day(n))}`)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moiVao?.luot])
+
+  const doc = async () => {
+    if (!chu.trim()) {
+      datTb('Chưa có note.')
+      return oDan.current?.focus()
+    }
+    datDang(true)
+    const r = await docNote(chu)
+    datDang(false)
+    if ('loi' in r) return datTb(r.loi)
+    if (r.kieu === 'nhieu') return datNhieu(r)
+    tay.current = !!r.nhap.ti_gia
+    datKq(null)
+    datTach(r.tach)
+    const n = tuTinh({ ...trang, ngay_xuat: v.ngay_xuat, booker: v.booker, ...r.nhap }, 'gia_usd')
+    datV(n)
+    const tg = await lay(n)
+    datTb([r.thongBao, tg.cau, canhNgay(n), nhacThieu(tg.v)].filter(Boolean).join(' '))
+  }
+
+  const doi = (k: Truong, gt: string) => {
+    if (k === 'ti_gia') tay.current = !!gt.trim()
+    datV(x => tuTinh({ ...x, [k]: gt }, k))
+  }
+  const roi = async (k: Truong) => {
+    if (k !== 'ngay_xuat' && k !== 'gia_usd') return
+    const t = [(await lay(v)).cau, k === 'ngay_xuat' ? canhNgay(v) : ''].filter(Boolean).join(' ')
+    if (t) datTb(t)
+  }
+  // Bật tách thì giá tổng đổi thành giá một khách, tắt thì ngược lại
+  const doiTach = (on: boolean) => {
+    datTach(on)
+    const n = dongChu(v.hanh_khach).length
+    if (n < 2) return
+    datV(x => {
+      const o = { ...x }
+      for (const k of ['gia_usd', 'gia_ban'] as const) {
+        const t = tinhTien(o[k])
+        if (t != null && Number.isFinite(t)) o[k] = on ? hienSo(k === 'gia_ban' ? Math.round(t / n) : Math.round((t / n) * 100) / 100) : hienSo(t * n)
+      }
+      return o
+    })
+    datTb(on ? `Sẽ lưu thành ${n} dòng, giá trong form là giá một khách.` : `Để chung một dòng ${n} khách, giá trong form là giá tổng.`)
+  }
+
+  const luu = async (cach: CachLuu) => {
+    const m = conThieu(v).filter(k => BAT_BUOC.includes(k))
+    if (m.length) return datTbForm(nhacThieu(v))
+    datDang(true)
+    const r = await themVe([v], tach, cach)
+    datDang(false)
+    if ('loi' in r) return datTbForm(r.loi)
+    datTbForm('')
+    if (!('xong' in r)) return datKq(r)
+    bao(r.thongBao, async () => { const k = await xoaVe(r.ids); if ('loi' in k) bao(k.loi) })
+    if (v.ngay_xuat) daLuu(v.ngay_xuat)
+    datKq(null)
+    datTach(false)
+    datSoat(false)
+    tay.current = false
+    datV({ ...trang, booker: v.booker })
+    datChu('')
+    datTb(r.ghiChu)
+    oDan.current?.focus()
+  }
+
+  return (
+    <section className="dai">
+      <h2>Note vé mới</h2>
+      <div className="khoi">
+        <label>
+          Dán note
+          <textarea
+            ref={oDan} rows={5} value={chu} placeholder={'HDC VP - Mr An - 11.220 (Lan)\nĐoạn vé BGT'}
+            onChange={e => { datChu(e.target.value); datTb(e.target.value.trim() ? 'Xem lại rồi bấm Xác nhận.' : '') }}
+            onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); doc() } }}
+          />
+        </label>
+        <div className="hang" style={{ marginTop: 10 }}>
+          <button className="chinh" onClick={doc} disabled={dang}>Xác nhận</button>
+          <p className="ghi" role="status" style={{ flex: '1 1 240px' }}>{tb}</p>
+        </div>
+        <details open={moMau} onToggle={e => datMoMau(e.currentTarget.open)}>
+          <summary>Mẫu note</summary>
+          <pre>{MAU}{'\n\n'}{CACH_GHI}</pre>
+          <button className="vien" onClick={() => navigator.clipboard.writeText(MAU).then(() => bao('Đã chép mẫu note'), () => bao('Trình duyệt không cho chép.'))}>Chép mẫu</button>
+        </details>
+      </div>
+
+      <form ref={khung} className="luoi-form" noValidate onSubmit={e => { e.preventDefault(); luu('thuong') }}>
+        <CacO v={v} doi={doi} roi={roi} goiY={goiY} thieu={thieu} />
+        <label className="rong kiem"><input type="checkbox" checked={tach} onChange={e => doiTach(e.target.checked)} />Tách từng khách, giá là giá 1 khách</label>
+        <div className="hang het">
+          <button className="chinh" disabled={dang}>{dang ? 'Đang lưu' : 'Lưu vé'}</button>
+          <button type="button" onClick={() => {
+            const cu = v
+            datV(trang)
+            datKq(null)
+            datTach(false)
+            datSoat(false)
+            datTb('')
+            datTbForm('')
+            tay.current = false
+            bao('Đã xóa trắng form', () => datV(cu))
+          }}>Xóa trắng</button>
+          <span className="bao" role="status">{tbForm}</span>
+        </div>
+        {kq && (
+          <KhungChuaLuu kq={kq} dang={dang} luu={luu} moVe={moVe}
+            layTheoBgt={(e: Loi) => (tach && ['hanh_khach', 'so_ve'].includes(e.truong) ? bao('Đang tách nhiều khách, sửa tay ô này giúp.') : doi(e.truong as Truong, e.sua!))} />
+        )}
+      </form>
+
+      {nhieu && (
+        <NhieuBooking {...nhieu} ngay={v.ngay_xuat ?? ''} booker={v.booker ?? ''} goiY={goiY} dong={ngayLuu => {
+          datNhieu(null)
+          if (ngayLuu) {
+            daLuu(ngayLuu)
+            datChu('')
+            datTb('')
+          }
+        }} />
+      )}
+    </section>
+  )
+}
+
+function NhieuBooking(p: { ve: VeNhap[]; tong: number; boQua: number; thieuCode: number; ngay: string; booker: string; goiY: GoiY; dong: (ngayLuu?: string) => void }) {
+  const bao = useBao()
+  const [ds, datDs] = useState(p.ve)
+  const [ngay, datNgay] = useState(p.ngay)
+  const [tg, datTg] = useState('')
+  const [tb, datTb] = useState('')
+  const [kq, datKq] = useState<KetQuaLuu | null>(null)
+  const [dang, datDang] = useState(false)
+  const coUsd = ds.some(v => has(v.gia_usd))
+  const [, chuaDung] = useState<VeNhap>({})
+  const { lay } = useTiGia(f => {
+    const x = f({ gia_usd: '1', ngay_xuat: ngay })
+    chuaDung(x)
+    datTg(x.ti_gia ?? '')
+  })
+  const layTg = async (d: string) => {
+    if (coUsd && d) datTb((await lay({ gia_usd: '1', ngay_xuat: d })).cau)
+  }
+  useEffect(() => {
+    layTg(p.ngay)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const doi = (i: number, k: Truong, gt: string) => {
+    datKq(null)
+    datDs(l => l.map((v, j) => (j === i ? { ...v, [k]: gt } : v)))
+  }
+  const luu = async (cach: CachLuu) => {
+    if (!ngay) return datTb('Chưa có ngày xuất.')
+    datDang(true)
+    const r = await themVe(ds.map(v => tuTinh({ ...v, ngay_xuat: ngay, booker: v.booker || p.booker, ...(v.gia_usd ? { ti_gia: tg } : {}) }, v.gia_ban ? 'code' : 'gia_usd')), false, cach)
+    datDang(false)
+    if ('loi' in r) return datTb(r.loi)
+    if (!('xong' in r)) return datKq(r)
+    bao(r.thongBao, async () => { const k = await xoaVe(r.ids); if ('loi' in k) bao(k.loi) })
+    p.dong(ngay)
+  }
+  const idCty = 'nhieu-cong-ty'
+  return (
+    <HopThoai dong={() => p.dong()}>
+      <h2>{p.tong} booking trong đoạn dán</h2>
+      {p.boQua > 0 && <p className="ghi">{p.boQua} booking đã ghi hoặc đã hủy, bỏ qua.</p>}
+      {p.thieuCode > 0 && <p className="bao">{p.thieuCode} note không đọc được code nên chưa có ở đây. Dán riêng từng note đó để ghi.</p>}
+      <form onSubmit={e => { e.preventDefault(); luu('thuong') }}>
+        <div className="loc">
+          <label>Ngày xuất<input type="date" required value={ngay} onChange={e => { datNgay(e.target.value); datKq(null); layTg(e.target.value) }} /></label>
+          {coUsd && <label>Tỉ giá USD<input inputMode="decimal" autoComplete="off" value={tg} onChange={e => datTg(e.target.value)} /></label>}
+        </div>
+        <table className="xep">
+          <thead><tr><th>Code</th><th>Hành khách</th><th>Chặng</th><th>Công ty</th><th>Giá bán</th><th></th></tr></thead>
+          <tbody>
+            {ds.map((v, i) => (
+              <tr key={i}>
+                <td data-l="Code"><b>{v.code}</b><span className="phu">{v.loai}</span></td>
+                <td data-l="Khách" className="nhieu-dong">{v.hanh_khach}</td>
+                <td data-l="Chặng">{v.chang}<span className="phu">{[ngayVN(v.ngay_di), v.gia_usd && `${v.gia_usd} USD`].filter(Boolean).join(', ')}</span></td>
+                <td data-l="Công ty"><input aria-label={`Công ty ${v.code}`} list={idCty} autoComplete="off" value={v.cong_ty ?? ''} onChange={e => doi(i, 'cong_ty', e.target.value)} /></td>
+                <td data-l="Giá bán"><input aria-label={`Giá bán ${v.code}`} inputMode="decimal" autoComplete="off" value={v.gia_ban ?? ''}
+                  placeholder={v.gia_usd && tg ? tien(Math.round((tinhTien(v.gia_usd) || 0) * (tinhTien(tg) || 0))) : ''} onChange={e => doi(i, 'gia_ban', e.target.value)} /></td>
+                <td data-l=""><button type="button" className="nho" onClick={() => { datKq(null); datDs(l => l.filter((_, j) => j !== i)) }}>Bỏ</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <datalist id={idCty}>{p.goiY.cong_ty.map(c => <option key={c} value={c} />)}</datalist>
+        {kq && 'hoi' in kq ? (
+          <div className="khung-bao" role="alert" style={{ marginTop: 12 }}>
+            <h3>{kq.hoi.khac.length} vé khác bảng kê BGT, chưa lưu</h3>
+            {kq.hoi.khac.map((k, i) => (
+              <p key={i}><b>{k.code}</b> {k.khongCo ? 'BGT không có vé này' : k.loi.map(e => `${e.nhan.toLowerCase()} ghi ${e.ghi.replace(/\n/g, ', ')}, BGT là ${e.bgt.replace(/\n/g, ', ')}`).join('; ')}</p>
+            ))}
+            <div className="hang"><button type="button" disabled={dang} onClick={() => luu('xac_nhan')}>Xác nhận lưu</button></div>
+          </div>
+        ) : kq && <div style={{ marginTop: 12 }}><KhungChuaLuu kq={kq} dang={dang} luu={luu} /></div>}
+        <div className="hang cuoi">
+          {ds.length > 0 && <button className="chinh" disabled={dang}>{dang ? 'Đang lưu' : `Lưu ${ds.length} booking`}</button>}
+          <button type="button" onClick={() => p.dong()}>Đóng</button>
+          <span className="ghi" role="status">{tb}</span>
+        </div>
+      </form>
+    </HopThoai>
+  )
+}
