@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import { BieuDoThang } from '@/components/bieu-do-thang'
 import { ChiPhiCongTy, ChonThang, CongNoCongTy } from '@/components/tong-quan'
+import { XuongTongQuan } from '@/components/xuong'
 import { homNay, laKy, tenKy, tien } from '@/lib/co-ban'
 import { congNoCongTy, dsChiPhi, dsKy, dsThu, theoThang, tongKetThang, veTheoNhanVien } from '@/server/bao-cao'
 import { canTrang } from '@/server/phien'
@@ -12,6 +14,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const q = (await searchParams).ky
   const kyNay = homNay().slice(0, 7)
   const ky = laKy(q) ? q : kyNay
+  // Có key nên đổi tháng thì khung xương hiện lại, không đứng yên ở số của tháng cũ
+  return <Suspense key={ky} fallback={<XuongTongQuan ten={`Tổng quan ${tenKy(ky)}`} />}><NoiDung ky={ky} kyNay={kyNay} /></Suspense>
+}
+
+async function NoiDung({ ky, kyNay }: { ky: string; kyNay: string }) {
   const [cacKy, tk, thang, congTy, thu, nv, chiPhi] = await Promise.all([
     dsKy(kyNay), tongKetThang(ky), theoThang(ky), congNoCongTy(ky), dsThu(ky), veTheoNhanVien(ky), dsChiPhi(ky),
   ])

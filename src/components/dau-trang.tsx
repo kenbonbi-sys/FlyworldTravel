@@ -1,33 +1,69 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { dangXuat, doiMatKhau } from '@/app/actions/tai-khoan'
 import { TEN_VAI_TRO, type VaiTro } from '@/lib/co-ban'
 import { HopThoai, useBao } from './khung'
 
 export function DauTrang({ hoTen, tenDangNhap, vaiTro }: { hoTen: string; tenDangNhap: string; vaiTro: VaiTro }) {
-  const p = usePathname()
   const [doi, datDoi] = useState(false)
   const muc = [
     { href: '/ve', ten: 'Vé xuất', hien: true },
     { href: '/cong-no', ten: 'Bảng công nợ', hien: vaiTro !== 'nhan_vien' },
     { href: '/tong-quan', ten: 'Tổng quan', hien: vaiTro !== 'nhan_vien' },
-    { href: '/tai-khoan', ten: 'Tài khoản', hien: vaiTro === 'super_admin' },
+    { href: '/tai-khoan', ten: 'Quản lí Nhân sự', hien: vaiTro === 'super_admin' },
   ]
   return (
     <header className="dau-trang">
       <b>Flyworld Travel</b>
-      <nav aria-label="Các trang">
-        {muc.filter(m => m.hien).map(m => (
-          <Link key={m.href} href={m.href} aria-current={p === m.href ? 'page' : undefined}>{m.ten}</Link>
-        ))}
-      </nav>
-      <span className="toi" title={TEN_VAI_TRO[vaiTro]}>{hoTen}</span>
-      <button className="nho" onClick={() => datDoi(true)}>Đổi mật khẩu</button>
-      <form action={dangXuat}><button className="nho">Đăng xuất</button></form>
+      <Menu muc={muc.filter(m => m.hien)} />
+      <div className="toi">
+        <span title={TEN_VAI_TRO[vaiTro]}>{hoTen}</span>
+        <button className="nho" onClick={() => datDoi(true)}>Đổi mật khẩu</button>
+        <form action={dangXuat}><button className="nho">Đăng xuất</button></form>
+      </div>
       {doi && <DoiMatKhau tenDangNhap={tenDangNhap} dong={() => datDoi(false)} />}
     </header>
+  )
+}
+
+/** Viên xanh nằm dưới mục đang chọn và trượt sang mục mới ngay khi bấm, không đợi trang tải xong */
+function Menu({ muc }: { muc: { href: string; ten: string }[] }) {
+  const p = usePathname()
+  const nav = useRef<HTMLElement>(null)
+  const [bam, datBam] = useState<string | null>(null)
+  const [vien, datVien] = useState<{ x: number; w: number } | null>(null)
+  const chon = bam ?? p
+
+  // Trang đã đổi thì địa chỉ thật quyết định, kể cả khi người dùng bấm nút lùi của trình duyệt
+  useEffect(() => datBam(null), [p])
+
+  useLayoutEffect(() => {
+    const n = nav.current!
+    const do_ = () => {
+      const a = n.querySelector<HTMLElement>('[data-chon]')
+      datVien(a && { x: a.offsetLeft, w: a.offsetWidth })
+      // Điện thoại: menu dài hơn màn hình thì cuốn mục đang chọn vào giữa
+      if (a && n.scrollWidth > n.clientWidth) n.scrollTo({ left: a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' })
+    }
+    do_()
+    // Font tải xong hay đổi cỡ màn hình thì chữ rộng hẹp khác đi, đo lại
+    const r = new ResizeObserver(do_)
+    r.observe(n)
+    for (const a of n.querySelectorAll('a')) r.observe(a)
+    return () => r.disconnect()
+  }, [chon])
+
+  return (
+    <nav ref={nav} aria-label="Các trang" data-do={vien ? '' : undefined}>
+      {vien && <i className="vien" aria-hidden="true" style={{ width: vien.w, transform: `translateX(${vien.x}px)` }} />}
+      {muc.map(m => (
+        <Link key={m.href} href={m.href} aria-current={p === m.href ? 'page' : undefined} data-chon={chon === m.href ? '' : undefined} onNavigate={() => datBam(m.href)}>
+          {m.ten}
+        </Link>
+      ))}
+    </nav>
   )
 }
 
@@ -60,7 +96,7 @@ function DoiMatKhau({ tenDangNhap, dong }: { tenDangNhap: string; dong: () => vo
         <p className="ghi">Đừng dùng chung với mật khẩu Zalo, email hay ngân hàng.</p>
         <p className="bao" role="alert">{loi}</p>
         <div className="hang">
-          <button className="chinh" disabled={dang}>Đổi mật khẩu</button>
+          <button className="chinh" disabled={dang} aria-busy={dang}>Đổi mật khẩu</button>
           <button type="button" onClick={dong}>Đóng</button>
         </div>
       </form>

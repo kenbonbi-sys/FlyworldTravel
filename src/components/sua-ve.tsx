@@ -6,6 +6,7 @@ import type { CachLuu, KetQuaLuu } from '@/lib/ket-qua'
 import type { GoiY } from '@/server/ve'
 import { CacO, KhungChuaLuu, tuTinh, useTiGia, type Truong } from './form-ve'
 import { HopThoai, useBao } from './khung'
+import { XuongForm } from './xuong'
 
 export function SuaVe({ id, goiY, dong }: { id: number; goiY: GoiY; dong: () => void }) {
   const bao = useBao()
@@ -56,7 +57,7 @@ export function SuaVe({ id, goiY, dong }: { id: number; goiY: GoiY; dong: () => 
   return (
     <HopThoai dong={dong}>
       <h2>Sửa vé</h2>
-      {!v ? <p className="ghi">Đang mở vé</p> : (
+      {!v ? <><p className="an-chu" role="status">Đang mở vé</p><XuongForm /></> : (
         <form className="luoi-form" onSubmit={e => { e.preventDefault(); luu('thuong') }}>
           <CacO v={v} doi={doi} goiY={goiY} coChuyenBay roi={async k => { if (k === 'gia_usd' || k === 'ngay_xuat') datTb((await lay(v)).cau) }} />
           {kq && <KhungChuaLuu kq={kq} dang={dang} luu={luu} nut="Lưu" layTheoBgt={e => doi(e.truong as Truong, e.sua!)} />}
@@ -65,7 +66,7 @@ export function SuaVe({ id, goiY, dong }: { id: number; goiY: GoiY; dong: () => 
               <h3>Xóa vé {v.code}, {(v.hanh_khach ?? '').replace(/\n/g, ', ')}?</h3>
               <div className="hang">
                 <button type="button" autoFocus onClick={() => datXoa(false)}>Không xóa</button>
-                <button type="button" className="chinh" disabled={dang} onClick={async () => {
+                <button type="button" className="chinh" disabled={dang} aria-busy={dang} onClick={async () => {
                   datDang(true)
                   const r = await xoaVe([id])
                   datDang(false)
@@ -77,7 +78,7 @@ export function SuaVe({ id, goiY, dong }: { id: number; goiY: GoiY; dong: () => 
             </div>
           ) : (
             <div className="hang het">
-              <button className="chinh" disabled={dang}>{dang ? 'Đang lưu' : 'Lưu'}</button>
+              <button className="chinh" disabled={dang} aria-busy={dang}>{dang ? 'Đang lưu' : 'Lưu'}</button>
               <button type="button" onClick={dong}>Đóng</button>
               <button type="button" onClick={() => datXoa(true)}>Xóa</button>
               <span className="ghi" role="status">{tb}</span>

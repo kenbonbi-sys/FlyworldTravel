@@ -9,6 +9,7 @@ import type { DongChuaNote, GoiY, LocVe, NgayCoVe } from '@/server/ve'
 import { XacNhan, useBao } from './khung'
 import { NoteVe, type MoiVao } from './note-ve'
 import { SuaVe } from './sua-ve'
+import { XuongDong } from './xuong'
 
 type P = {
   tenToi: string; goiY: GoiY; loc: LocVe; tatCaNgay: boolean; ngay: NgayCoVe[]
@@ -22,12 +23,19 @@ export function useLoc() {
   const r = useRouter()
   const p = usePathname()
   const [dang, bat] = useTransition()
+  // Chờ quá 0,2 giây mới đổi sang khung xương, nhanh hơn thì chỉ làm mờ để màn hình không nháy
+  const [lau, datLau] = useState(false)
+  useEffect(() => {
+    if (!dang) return datLau(false)
+    const t = setTimeout(() => datLau(true), 200)
+    return () => clearTimeout(t)
+  }, [dang])
   const dat = (o: Record<string, string>) => {
     const q = new URLSearchParams(location.search)
     for (const [k, v] of Object.entries(o)) q.set(k, v)
     bat(() => r.replace(`${p}?${q}`, { scroll: false }))
   }
-  return { dang, dat }
+  return { dang, cham: dang && lau, dat }
 }
 export function OTim({ gt, nhan, goi, dat }: { gt: string; nhan: string; goi: string; dat: (q: string) => void }) {
   const [q, datQ] = useState(gt)
@@ -48,7 +56,7 @@ export function OTim({ gt, nhan, goi, dat }: { gt: string; nhan: string; goi: st
 
 export function ManVe(p: P) {
   const bao = useBao()
-  const { dang, dat } = useLoc()
+  const { dang, cham, dat } = useLoc()
   const [sua, datSua] = useState<number | null>(null)
   const [tach, datTach] = useState<VeHien | null>(null)
   const [moiVao, datMoiVao] = useState<MoiVao>(null)
@@ -136,17 +144,17 @@ export function ManVe(p: P) {
             <tr><th>Ngày</th><th>Hành khách</th><th>Code</th><th>Chặng</th><th>Ngày đi</th><th>Công ty</th><th className="p">Giá bán</th><th>Loại</th><th>Người ghi</th><th>Thao tác</th></tr>
           </thead>
           <tbody>
-            {ds.ve.map((v, i) => (
+            {cham ? <XuongDong cot={10} dong={Math.min(8, Math.max(3, ds.ve.length))} /> : ds.ve.map((v, i) => (
               <DongVe key={v.id} v={v} dauNgay={nhieuNgay && v.ngay_xuat !== ds.ve[i - 1]?.ngay_xuat} sua={() => datSua(v.id)} tach={() => datTach(v)} />
             ))}
-            {!ds.ve.length && (
+            {!cham && !ds.ve.length && (
               <tr><td colSpan={10} className="ghi">
                 {!p.ngay.length ? 'Chưa có vé nào. Ghi vé đầu tiên ở trên.' : p.tatCaNgay || loc.cong_ty || loc.loc ? 'Không có vé khớp bộ lọc.' : 'Ngày này chưa note vé nào.'}
               </td></tr>
             )}
           </tbody>
         </table>
-        {ds.ve.length < ds.tongDong && <button style={{ marginTop: 14 }} disabled={dang} onClick={() => dat({ so: String(loc.so + 100) })}>Xem thêm</button>}
+        {ds.ve.length < ds.tongDong && <button style={{ marginTop: 14 }} disabled={dang} aria-busy={dang} onClick={() => dat({ so: String(loc.so + 100) })}>Xem thêm</button>}
       </section>
 
       {sua != null && <SuaVe key={sua} id={sua} goiY={p.goiY} dong={() => datSua(null)} />}

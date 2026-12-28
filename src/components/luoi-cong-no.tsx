@@ -6,13 +6,14 @@ import { COT, type DongCongNo, type TongCongNo } from '@/lib/cot-cong-no'
 import { taLoi } from '@/lib/doi-chieu'
 import { useBao } from './khung'
 import { OTim, useLoc } from './man-ve'
+import { XuongDong } from './xuong'
 
 export function LuoiCongNo(p: {
   cacKy: string[]; cacNhom: string[]; loc: { ky: string; nhom: string; q: string; so: number }
   ve: DongCongNo[]; tong: TongCongNo & { dong: number; chua_lai: number }
 }) {
   const bao = useBao()
-  const { dang, dat } = useLoc()
+  const { dang, cham, dat } = useLoc()
   const [o, datO] = useState<{ id: number; cot: number } | null>(null)
   const xong = useRef(false)
   const { loc, ve, tong } = p
@@ -64,10 +65,11 @@ export function LuoiCongNo(p: {
         <table>
           <thead><tr>{COT.map((c, i) => <th key={i} className={c.kieu === 'tien' ? 'p' : undefined}>{c.ten}</th>)}</tr></thead>
           <tbody>
-            {ve.length > 0 && (
+            {cham && <XuongDong cot={COT.length} dong={Math.min(12, Math.max(4, ve.length))} />}
+            {!cham && ve.length > 0 && (
               <tr className="tong">{COT.map((c, i) => <td key={i} className={c.kieu === 'tien' ? 'p' : undefined}>{i === 4 ? 'Tổng cộng' : c.tong ? tien(tong[c.tong]) : ''}</td>)}</tr>
             )}
-            {ve.map(v => (
+            {!cham && ve.map(v => (
               <tr key={v.id}>
                 {COT.map((c, i) => {
                   const x = c.lay(v)
@@ -100,11 +102,11 @@ export function LuoiCongNo(p: {
                 })}
               </tr>
             ))}
-            {!ve.length && <tr><td colSpan={COT.length}>{loc.q || loc.nhom ? 'Không có vé khớp bộ lọc.' : 'Chưa có vé nào trong tháng này.'}</td></tr>}
+            {!cham && !ve.length && <tr><td colSpan={COT.length}>{loc.q || loc.nhom ? 'Không có vé khớp bộ lọc.' : 'Chưa có vé nào trong tháng này.'}</td></tr>}
           </tbody>
         </table>
       </div>
-      {ve.length < tong.dong && <button style={{ marginTop: 14 }} disabled={dang} onClick={() => dat({ so: String(loc.so + 200) })}>Xem thêm</button>}
+      {ve.length < tong.dong && <button style={{ marginTop: 14 }} disabled={dang} aria-busy={dang} onClick={() => dat({ so: String(loc.so + 200) })}>Xem thêm</button>}
     </section>
   )
 }

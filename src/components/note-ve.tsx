@@ -46,7 +46,8 @@ export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenT
   const [soat, datSoat] = useState(false)
   const [kq, datKq] = useState<KetQuaLuu | null>(null)
   const [nhieu, datNhieu] = useState<{ ve: VeNhap[]; tong: number; boQua: number; thieuCode: number } | null>(null)
-  const [dang, datDang] = useState(false)
+  const [viec, datViec] = useState<'' | 'doc' | 'luu'>('')
+  const dang = viec !== ''
   const [moMau, datMoMau] = useState(false)
   const khung = useRef<HTMLFormElement>(null)
   const oDan = useRef<HTMLTextAreaElement>(null)
@@ -99,9 +100,9 @@ export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenT
       datTb('Chưa có note.')
       return oDan.current?.focus()
     }
-    datDang(true)
+    datViec('doc')
     const r = await docNote(chu)
-    datDang(false)
+    datViec('')
     if ('loi' in r) return datTb(r.loi)
     if (r.kieu === 'nhieu') return datNhieu(r)
     tay.current = !!r.nhap.ti_gia
@@ -141,9 +142,9 @@ export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenT
   const luu = async (cach: CachLuu) => {
     const m = conThieu(v).filter(k => BAT_BUOC.includes(k))
     if (m.length) return datTbForm(nhacThieu(v))
-    datDang(true)
+    datViec('luu')
     const r = await themVe([v], tach, cach)
-    datDang(false)
+    datViec('')
     if ('loi' in r) return datTbForm(r.loi)
     datTbForm('')
     if (!('xong' in r)) return datKq(r)
@@ -172,7 +173,7 @@ export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenT
           />
         </label>
         <div className="hang" style={{ marginTop: 10 }}>
-          <button className="chinh" onClick={doc} disabled={dang}>Xác nhận</button>
+          <button className="chinh" onClick={doc} disabled={dang} aria-busy={viec === 'doc'}>{viec === 'doc' ? 'Đang đọc note' : 'Xác nhận'}</button>
           <p className="ghi" role="status" style={{ flex: '1 1 240px' }}>{tb}</p>
         </div>
         <details open={moMau} onToggle={e => datMoMau(e.currentTarget.open)}>
@@ -186,7 +187,7 @@ export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenT
         <CacO v={v} doi={doi} roi={roi} goiY={goiY} thieu={thieu} />
         <label className="rong kiem"><input type="checkbox" checked={tach} onChange={e => doiTach(e.target.checked)} />Tách từng khách, giá là giá 1 khách</label>
         <div className="hang het">
-          <button className="chinh" disabled={dang}>{dang ? 'Đang lưu' : 'Lưu vé'}</button>
+          <button className="chinh" disabled={dang} aria-busy={viec === 'luu'}>{viec === 'luu' ? 'Đang lưu' : 'Lưu vé'}</button>
           <button type="button" onClick={() => {
             const cu = v
             datV(trang)
@@ -295,7 +296,7 @@ function NhieuBooking(p: { ve: VeNhap[]; tong: number; boQua: number; thieuCode:
           </div>
         ) : kq && <div style={{ marginTop: 12 }}><KhungChuaLuu kq={kq} dang={dang} luu={luu} /></div>}
         <div className="hang cuoi">
-          {ds.length > 0 && <button className="chinh" disabled={dang}>{dang ? 'Đang lưu' : `Lưu ${ds.length} booking`}</button>}
+          {ds.length > 0 && <button className="chinh" disabled={dang} aria-busy={dang}>{dang ? 'Đang lưu' : `Lưu ${ds.length} booking`}</button>}
           <button type="button" onClick={() => p.dong()}>Đóng</button>
           <span className="ghi" role="status">{tb}</span>
         </div>

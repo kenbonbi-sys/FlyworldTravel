@@ -145,7 +145,7 @@ export function KhungChuaLuu(p: {
       {loi.length > 0 && <BangKhac loi={loi} lay={p.layTheoBgt && (e => p.layTheoBgt!(e))} />}
       {nhieu && loi.length > 0 && <p className="ghi">Áp dụng cho {khac.length} dòng đang tách.</p>}
       <div className="hang">
-        <button type="button" className="chinh" disabled={p.dang} onClick={() => p.luu('thuong')}>{p.nut ?? 'Lưu vé'}</button>
+        <button type="button" className="chinh" disabled={p.dang} aria-busy={p.dang} onClick={() => p.luu('thuong')}>{p.nut ?? 'Lưu vé'}</button>
         <button type="button" disabled={p.dang} onClick={() => p.luu('xac_nhan')}>{khac.length ? 'Xác nhận lưu' : 'Vẫn lưu thêm'}</button>
       </div>
     </div>

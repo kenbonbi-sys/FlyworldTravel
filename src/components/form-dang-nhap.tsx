@@ -14,7 +14,7 @@ export function FormDangNhap() {
         Mật khẩu
         <input name="mat_khau" type="password" required maxLength={100} autoComplete="current-password" />
       </label>
-      <button className="chinh" disabled={dang}>{dang ? 'Đang đăng nhập' : 'Đăng nhập'}</button>
+      <button className="chinh" disabled={dang} aria-busy={dang}>{dang ? 'Đang đăng nhập' : 'Đăng nhập'}</button>
       <p className="bao" role="alert">{kq.loi}</p>
     </form>
   )

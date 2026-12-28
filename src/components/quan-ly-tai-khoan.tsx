@@ -60,7 +60,7 @@ export function QuanLyTaiKhoan({ toi, ds }: { toi: number; ds: TaiKhoan[] }) {
               {(['nhan_vien', 'quan_ly', 'super_admin'] as const).map(v => <option key={v} value={v}>{TEN_VAI_TRO[v]}</option>)}
             </select>
           </label>
-          <button className="chinh" disabled={dang}>Tạo tài khoản</button>
+          <button className="chinh" disabled={dang} aria-busy={dang}>Tạo tài khoản</button>
         </form>
         <p className="ghi">
           <b>Nhân viên</b> chỉ dùng trang Vé xuất và không thấy giá phải trả BGT. <b>Quản lý</b> xem thêm Bảng công nợ và Tổng quan. <b>Super admin</b> làm được mọi việc,

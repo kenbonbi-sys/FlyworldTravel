@@ -10,13 +10,15 @@ import type { GoiY } from '@/server/ve'
 import { XacNhan, useBao } from './khung'
 import { useLoc } from './man-ve'
 import { SuaVe } from './sua-ve'
+import { XuongODem } from './xuong'
 
 type Muc = 'chua' | 'lech' | 'phi'
 export function DoiChieuBgt(p: {
   khoang: Awaited<ReturnType<typeof khoangNgay>>; ngay: string | null; kq: Awaited<ReturnType<typeof soNgay>> | null; bangKe: TomTatBangKe[]; goiY: GoiY
 }) {
   const bao = useBao()
-  const { dang, dat } = useLoc()
+  const { dang, cham, dat } = useLoc()
+  const [duyet, datDuyet] = useState<number | null>(null)
   const [nap, datNap] = useState(false)
   const [loi, datLoi] = useState('')
   const [kqNap, datKqNap] = useState('')
@@ -50,7 +52,7 @@ export function DoiChieuBgt(p: {
     <section className="dai">
       <div className="hang">
         <h2>Đối chiếu với BGT</h2>
-        <label className="nut chinh tep">
+        <label className="nut chinh tep" aria-busy={nap}>
           {nap ? 'Đang đọc file' : 'Nạp file Excel'}
           <input type="file" accept=".xls,.xlsx" disabled={nap} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; guiFile(f) }} />
         </label>
@@ -78,16 +80,16 @@ export function DoiChieuBgt(p: {
             </label>
             <button className="vien" aria-label="Ngày sau" disabled={ngay >= khoang.den} onClick={() => dat({ ngay: khoang.ngay[khoang.ngay.findIndex(x => x.ngay === ngay) - 1]?.ngay ?? ngay })}>›</button>
           </div>
-          <div className="o-dem">
+          {cham ? <XuongODem /> : <div className="o-dem">
             {o(null, 'Vé BGT', kq.coTien.length, tien(tong(kq.coTien, r => r.phai_tra)))}
             {o(null, 'Đã note', kq.coTien.length - kq.chuaNote.length, tien(tong(kq.coTien, r => r.phai_tra) - tong(kq.chuaNote, r => r.phai_tra)))}
             {o('chua', 'Chưa note', kq.chuaNote.length, kq.chuaNote.length ? tien(tong(kq.chuaNote, r => r.phai_tra)) : '', true)}
             {o('lech', 'Lệch', kq.lech.length, '', true)}
             {o('phi', 'Phí khác', kq.phi.length, kq.phi.length ? tien(tong(kq.phi, x => x.so_tien)) : '')}
-          </div>
+          </div>}
           {kq.khongTien > 0 && <p className="ghi" style={{ marginTop: 8 }}>Không tính {kq.khongTien} vé hủy, 0 đồng</p>}
 
-          {mo === 'chua' && kq.chuaNote.length > 0 && (
+          {!cham && mo === 'chua' && kq.chuaNote.length > 0 && (
             <>
               <div className="ds">
                 {kq.chuaNote.map(r => (
@@ -100,7 +102,7 @@ export function DoiChieuBgt(p: {
               <p style={{ marginTop: 10 }}><Link href={`/ve?ngay=${ngay}`}>Mở trang Vé xuất ngày này để note</Link></p>
             </>
           )}
-          {mo === 'lech' && kq.lech.length > 0 && (
+          {!cham && mo === 'lech' && kq.lech.length > 0 && (
             <div className="ds">
               {kq.lech.map(v => (
                 <div key={v.id}>
@@ -112,8 +114,10 @@ export function DoiChieuBgt(p: {
                   </p>
                   <button className="nho" onClick={() => datSua(v.id)}>Sửa</button>
                   {v.dc_trang_thai === 'lech' && v.dc_phai_tra != null && (
-                    <button className="nho" title="Giữ thông tin trên web, giá phải trả lấy theo BGT" onClick={async () => {
+                    <button className="nho" disabled={duyet != null} aria-busy={duyet === v.id} title="Giữ thông tin trên web, giá phải trả lấy theo BGT" onClick={async () => {
+                      datDuyet(v.id)
                       const r = await duyetKhac(v.id)
+                      datDuyet(null)
                       bao('loi' in r ? r.loi : `Đã giữ thông tin trên web và lấy giá BGT cho ${v.code}`)
                     }}>Web đúng</button>
                   )}
@@ -121,7 +125,7 @@ export function DoiChieuBgt(p: {
               ))}
             </div>
           )}
-          {mo === 'phi' && kq.phi.length > 0 && (
+          {!cham && mo === 'phi' && kq.phi.length > 0 && (
             <div className="ds">{kq.phi.map(x => <div key={x.id}><p>{x.noi_dung || x.so_ct}</p><span className="p">{tien(x.so_tien)}</span></div>)}</div>
           )}
         </div>

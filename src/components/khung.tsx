@@ -54,7 +54,7 @@ export function XacNhan(p: { hoi: string; nut: string; khong?: string; lam: () =
       {p.children}
       <div className="hang cuoi">
         <button autoFocus onClick={p.dong}>{p.khong ?? 'Không'}</button>
-        <button className="chinh" disabled={dang} onClick={async () => { dat(true); await p.lam(); dat(false) }}>{p.nut}</button>
+        <button className="chinh" disabled={dang} aria-busy={dang} onClick={async () => { dat(true); await p.lam(); dat(false) }}>{p.nut}</button>
       </div>
     </HopThoai>
   )

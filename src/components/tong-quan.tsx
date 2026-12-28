@@ -77,7 +77,7 @@ function ThuTien({ ky, c, thu, homNay, dong }: { ky: string; c: CongTyNo; thu: L
         <p className="bao" role="alert">{loi}</p>
         <div className="hang cuoi">
           <button autoFocus onClick={() => datBuoc('nhap')}>Không xóa</button>
-          <button className="chinh" disabled={dang} onClick={async () => {
+          <button className="chinh" disabled={dang} aria-busy={dang} onClick={async () => {
             datDang(true)
             const r = await xoaThu(buoc.id)
             datDang(false)
@@ -106,7 +106,7 @@ function ThuTien({ ky, c, thu, homNay, dong }: { ky: string; c: CongTyNo; thu: L
         <p className="bao" role="alert">{loi}</p>
         <div className="hang cuoi">
           <button autoFocus onClick={() => datBuoc('nhap')}>Sửa lại</button>
-          <button className="chinh" disabled={dang} onClick={async () => {
+          <button className="chinh" disabled={dang} aria-busy={dang} onClick={async () => {
             datDang(true)
             const r = await thuTien({ congTy: c.ten, ky, ngay, soTien: so, ghiChu: ghi })
             datDang(false)
@@ -203,12 +203,12 @@ function SuaChiPhi({ x, ngayMoi, dong }: { x: ChiPhi | null; ngayMoi: string; do
             <h3>Xóa chi phí {x.noi_dung || x.loai}, {tien(x.so_tien)} đồng?</h3>
             <div className="hang">
               <button type="button" autoFocus onClick={() => datXoa(false)}>Không xóa</button>
-              <button type="button" className="chinh" disabled={dang} onClick={() => chay(() => xoaChiPhi(x.id), 'Đã xóa chi phí')}>Xóa</button>
+              <button type="button" className="chinh" disabled={dang} aria-busy={dang} onClick={() => chay(() => xoaChiPhi(x.id), 'Đã xóa chi phí')}>Xóa</button>
             </div>
           </div>
         ) : (
           <div className="hang">
-            <button className="chinh" disabled={dang}>Lưu</button>
+            <button className="chinh" disabled={dang} aria-busy={dang}>Lưu</button>
             <button type="button" onClick={dong}>Đóng</button>
             {x && <button type="button" onClick={() => datXoa(true)}>Xóa</button>}
           </div>

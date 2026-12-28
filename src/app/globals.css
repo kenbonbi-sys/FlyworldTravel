@@ -47,13 +47,23 @@ textarea { resize: vertical; }
 .dai { padding: clamp(22px, 3vw, 36px) var(--le); }
 .dai + .dai:not(.nen-o) { padding-top: 0; }
 .nen-o { background: var(--o); }
-.dau-trang { position: sticky; top: 0; z-index: 5; background: var(--nen); display: flex; gap: 4px 20px; align-items: center; flex-wrap: wrap; padding: 8px var(--le); border-bottom: 1px solid var(--vien); }
-.dau-trang > b { font-size: 22px; margin-right: auto; color: var(--link); white-space: nowrap; }
-.dau-trang nav { display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; }
-.dau-trang nav a { display: block; color: var(--chu); text-decoration: none; font-weight: 500; font-size: 15px; padding: 11px 0 8px; border-bottom: 3px solid transparent; white-space: nowrap; }
-.dau-trang nav a:hover { color: var(--link); }
-.dau-trang nav a[aria-current] { color: var(--link); border-color: var(--nong); }
-.dau-trang .toi { font-size: 14px; color: var(--mo); white-space: nowrap; }
+.dau-trang { --thanh: light-dark(#0f222c, #08141b); position: sticky; top: 0; z-index: 5; background: var(--thanh); color: #fff; display: flex; gap: 6px 24px; align-items: center; flex-wrap: wrap; padding: 10px var(--le); box-shadow: 0 1px 0 rgb(255 255 255 / 0.07); }
+.dau-trang > b { font-size: 21px; letter-spacing: -0.01em; margin-right: auto; white-space: nowrap; }
+.dau-trang :focus-visible { outline-color: #74cdf2; }
+.dau-trang nav { position: relative; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.dau-trang nav a { flex: none; position: relative; color: rgb(255 255 255 / 0.82); text-decoration: none; font-weight: 500; font-size: 15px; line-height: 1.3; padding: 9px 18px; border-radius: 99px; white-space: nowrap; transition: color 0.25s, background-color 0.25s; }
+.dau-trang nav a:hover { color: #fff; background: rgb(255 255 255 / 0.09); }
+.dau-trang nav a[data-chon] { color: #fff; }
+/* Trước khi đo được vị trí thì tô thẳng mục đang chọn, đo xong viên trượt thế chỗ đúng y nên không nháy */
+.dau-trang nav:not([data-do]) a[data-chon] { background: #0878a8; }
+.dau-trang nav[data-do] a[data-chon] { background: none; }
+.dau-trang .vien { position: absolute; inset-block: 0; left: 0; border-radius: 99px; background: #0878a8; transition: transform 0.42s cubic-bezier(0.3, 1.25, 0.5, 1), width 0.42s cubic-bezier(0.3, 1.25, 0.5, 1); }
+.dau-trang .toi { display: flex; align-items: center; gap: 4px; font-size: 14px; padding-left: 20px; border-left: 1px solid rgb(255 255 255 / 0.16); }
+.dau-trang .toi span { color: rgb(255 255 255 / 0.7); white-space: nowrap; margin-right: 6px; }
+.dau-trang > .toi button { background: none; color: rgb(255 255 255 / 0.82); font-weight: 500; border-radius: 99px; transition: color 0.25s, background-color 0.25s; }
+.dau-trang > .toi button:hover { background: rgb(255 255 255 / 0.09); color: #fff; }
+main > .dai, main > div > .dai { animation: hien 0.28s ease-out; }
+@keyframes hien { from { opacity: 0; } }
 .tieu-de { background: var(--troi); color: #fff; padding: clamp(18px, 2.4vw, 28px) var(--le); display: flex; flex-wrap: wrap; gap: 18px 40px; align-items: center; justify-content: space-between; }
 .tieu-de :focus-visible { outline-color: #fff; }
 .the-so { display: flex; align-items: center; gap: 14px; background: #fff; color: #0c2430; border-radius: 12px; padding: 12px 20px; }
@@ -173,7 +183,27 @@ dialog .hang.cuoi { margin-top: 16px; }
 .thong-bao { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 20; display: flex; gap: 14px; align-items: center; max-width: calc(100vw - 32px); background: var(--chu); color: var(--nen); padding: 12px 18px; border-radius: 10px; font-size: 15px; }
 .thong-bao button { min-height: 36px; padding: 6px 12px; font-size: 14px; background: var(--nen); color: var(--chu); }
 .dang-tai { opacity: 0.55; transition: opacity 0.15s 0.1s; }
+.an-chu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* ── Khung xương và vòng xoay lúc chờ ── */
+.xuong { display: block; max-width: 100%; border-radius: 6px; background: color-mix(in oklab, transparent, var(--chu) 11%) linear-gradient(90deg, transparent 35%, color-mix(in oklab, transparent, var(--nen) 55%) 50%, transparent 65%) 100% 0 / 300% 100%; animation: luot 1.5s ease-in-out infinite; }
+.tieu-de .chi-so .xuong { background-color: rgb(255 255 255 / 0.22); }
+.the-so .xuong { background-color: rgb(12 36 48 / 0.12); }
+@keyframes luot { to { background-position: 0 0; } }
+[aria-busy='true'] { opacity: 0.85; }
+[aria-busy='true']::before { content: ''; flex: none; width: 1em; height: 1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: xoay 0.7s linear infinite; }
+@keyframes xoay { to { rotate: 1turn; } }
+
+@media (max-width: 1080px) {
+  .dau-trang { column-gap: 16px; }
+  .dau-trang .toi { padding-left: 12px; }
+  .dau-trang .toi span { display: none; }
+  .dau-trang nav a { padding-inline: 13px; }
+}
+@media (max-width: 960px) {
+  .dau-trang nav { flex: 1 0 100%; order: 2; }
+  .dau-trang .toi { padding-left: 0; border: 0; }
+}
 @media (max-width: 800px) {
   .luoi-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .chi-so { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -185,11 +215,12 @@ dialog .hang.cuoi { margin-top: 16px; }
   .xep td:empty { display: none; }
 }
 @media (max-width: 600px) {
-  .dau-trang { position: static; gap: 4px 8px; }
-  .dau-trang > .nho, .dau-trang form .nho { padding: 6px 8px; font-size: 13px; }
-  .dau-trang > b { flex: 1 1 auto; font-size: 18px; }
-  .dau-trang .toi { display: none; }
-  .dau-trang nav { flex: 1 0 100%; order: 2; }
+  .dau-trang { position: static; gap: 8px; }
+  .dau-trang > b { font-size: 18px; }
+  .dau-trang .toi { gap: 0; }
+  .dau-trang .toi button { padding: 6px 9px; font-size: 13px; }
+  .dau-trang nav { gap: 2px; }
+  .dau-trang nav a { padding: 8px 12px; font-size: 14px; }
   .khac { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .khac dt, .khac .lay { grid-column: 1 / -1; }
   .luoi td:nth-child(5), .luoi th:nth-child(5) { max-width: 36vw; }
