@@ -1,4 +1,5 @@
 'use client'
+import { Download } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { suaO } from '@/app/actions/quan-ly'
 import { hienSo, ngayVN, tenKy, tien, tinhTien } from '@/lib/co-ban'
@@ -56,7 +57,7 @@ export function LuoiCongNo(p: {
           </select>
         </label>
         <OTim gt={loc.q} nhan="Tìm" goi="Tên, code, số vé, hóa đơn" dat={x => dat({ q: x, so: '' })} />
-        {ve.length > 0 && <a className="nut chinh" href={`/cong-no/excel?${q}`} download>Tải file Excel</a>}
+        {ve.length > 0 && <a className="nut chinh" href={`/cong-no/excel?${q}`} download><Download size={18} aria-hidden="true" />Tải file Excel</a>}
       </div>
       <p className="ghi">
         Bấm vào ô để sửa, Enter để lưu, Esc để thôi. <b>{tong.dong} dòng.{tong.chua_lai > 0 && ` ${tong.chua_lai} dòng chưa tính được lãi vì thiếu giá bán hoặc giá phải trả.`}</b>

@@ -233,7 +233,6 @@ function DoiMatKhau({ tenDangNhap, dong }: { tenDangNhap: string; dong: () => vo
         <label>Mật khẩu đang dùng<input name="cu" type="password" required autoComplete="current-password" /></label>
         <label>Mật khẩu mới, ít nhất 8 ký tự<input name="moi" type="password" required minLength={8} maxLength={100} autoComplete="new-password" /></label>
         <label>Gõ lại mật khẩu mới<input name="lai" type="password" required maxLength={100} autoComplete="new-password" /></label>
-        <p className="ghi">Đừng dùng chung với mật khẩu Zalo, email hay ngân hàng.</p>
         <p className="bao" role="alert">{loi}</p>
         <div className="hang">
           <button className="chinh" disabled={dang} aria-busy={dang}>Đổi mật khẩu</button>

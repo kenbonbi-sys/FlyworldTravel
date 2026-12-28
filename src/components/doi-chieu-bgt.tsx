@@ -1,4 +1,5 @@
 'use client'
+import { Upload } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { duyetKhac, napFile } from '@/app/actions/quan-ly'
@@ -53,7 +54,7 @@ export function DoiChieuBgt(p: {
       <div className="hang">
         <h2>Đối chiếu với BGT</h2>
         <label className="nut chinh tep" aria-busy={nap}>
-          {nap ? 'Đang đọc file' : 'Nạp file Excel'}
+          {!nap && <Upload size={18} aria-hidden="true" />}{nap ? 'Đang đọc file' : 'Nạp file Excel'}
           <input type="file" accept=".xls,.xlsx" disabled={nap} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; guiFile(f) }} />
         </label>
       </div>
