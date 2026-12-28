@@ -58,10 +58,19 @@ textarea { resize: vertical; }
 .dau-trang nav:not([data-do]) a[data-chon] { background: #0878a8; }
 .dau-trang nav[data-do] a[data-chon] { background: none; }
 .dau-trang .vien { position: absolute; inset-block: 0; left: 0; border-radius: 99px; background: #0878a8; transition: transform 0.42s cubic-bezier(0.3, 1.25, 0.5, 1), width 0.42s cubic-bezier(0.3, 1.25, 0.5, 1); }
-.dau-trang .toi { display: flex; align-items: center; gap: 4px; font-size: 14px; padding-left: 20px; border-left: 1px solid rgb(255 255 255 / 0.16); }
-.dau-trang .toi span { color: rgb(255 255 255 / 0.7); white-space: nowrap; margin-right: 6px; }
-.dau-trang > .toi button { background: none; color: rgb(255 255 255 / 0.82); font-weight: 500; border-radius: 99px; transition: color 0.25s, background-color 0.25s; }
-.dau-trang > .toi button:hover { background: rgb(255 255 255 / 0.09); color: #fff; }
+.dau-trang .toi { position: relative; z-index: 6; }
+.dau-trang .tron { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; background: #e6f4fa; color: #0f222c; font-size: 16px; font-weight: 700; transition: box-shadow 0.25s, background-color 0.25s; }
+.dau-trang .tron:hover { background: #fff; }
+.dau-trang .tron:hover, .dau-trang .tron[aria-expanded='true'] { box-shadow: 0 0 0 3px rgb(255 255 255 / 0.22); }
+.dau-trang .xo { position: absolute; right: 0; top: calc(100% + 10px); width: 250px; padding: 6px; background: var(--nen); color: var(--chu); border: 1px solid var(--vien); border-radius: 14px; box-shadow: 0 14px 36px rgb(6 20 28 / 0.28); transform-origin: calc(100% - 20px) 0; opacity: 0; visibility: hidden; transform: translateY(-8px) scale(0.96); transition: opacity 0.18s, transform 0.26s cubic-bezier(0.3, 1.25, 0.5, 1), visibility 0s 0.18s; }
+.dau-trang .xo[data-mo] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.dau-trang .ai { padding: 10px 12px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--vien); }
+.dau-trang .ai b { display: block; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.dau-trang .ai span { display: block; font-size: 13px; color: var(--mo); overflow-wrap: anywhere; }
+.dau-trang .xo button { width: 100%; justify-content: flex-start; padding: 10px 12px; background: none; color: inherit; font-weight: 500; }
+.dau-trang .xo button:hover, .dau-trang .xo button:focus-visible { background: var(--o); }
+.dau-trang .xo .ra { color: var(--bao); }
+.dau-trang .xo :focus-visible { outline-color: var(--link); outline-offset: -2px; }
 main > .dai, main > div > .dai { animation: hien 0.28s ease-out; }
 @keyframes hien { from { opacity: 0; } }
 .tieu-de { background: var(--troi); color: #fff; padding: clamp(18px, 2.4vw, 28px) var(--le); display: flex; flex-wrap: wrap; gap: 18px 40px; align-items: center; justify-content: space-between; }
@@ -194,15 +203,12 @@ dialog .hang.cuoi { margin-top: 16px; }
 [aria-busy='true']::before { content: ''; flex: none; width: 1em; height: 1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: xoay 0.7s linear infinite; }
 @keyframes xoay { to { rotate: 1turn; } }
 
-@media (max-width: 1080px) {
+@media (max-width: 900px) {
   .dau-trang { column-gap: 16px; }
-  .dau-trang .toi { padding-left: 12px; }
-  .dau-trang .toi span { display: none; }
   .dau-trang nav a { padding-inline: 13px; }
 }
-@media (max-width: 960px) {
+@media (max-width: 780px) {
   .dau-trang nav { flex: 1 0 100%; order: 2; }
-  .dau-trang .toi { padding-left: 0; border: 0; }
 }
 @media (max-width: 800px) {
   .luoi-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -217,8 +223,6 @@ dialog .hang.cuoi { margin-top: 16px; }
 @media (max-width: 600px) {
   .dau-trang { position: static; gap: 8px; }
   .dau-trang > b { font-size: 18px; }
-  .dau-trang .toi { gap: 0; }
-  .dau-trang .toi button { padding: 6px 9px; font-size: 13px; }
   .dau-trang nav { gap: 2px; }
   .dau-trang nav a { padding: 8px 12px; font-size: 14px; }
   .khac { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

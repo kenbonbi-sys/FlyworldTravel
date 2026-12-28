@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useFormStatus } from 'react-dom'
 import { dangXuat, doiMatKhau } from '@/app/actions/tai-khoan'
 import { TEN_VAI_TRO, type VaiTro } from '@/lib/co-ban'
 import { HopThoai, useBao } from './khung'
@@ -18,14 +19,55 @@ export function DauTrang({ hoTen, tenDangNhap, vaiTro }: { hoTen: string; tenDan
     <header className="dau-trang">
       <b>Flyworld Travel</b>
       <Menu muc={muc.filter(m => m.hien)} />
-      <div className="toi">
-        <span title={TEN_VAI_TRO[vaiTro]}>{hoTen}</span>
-        <button className="nho" onClick={() => datDoi(true)}>Đổi mật khẩu</button>
-        <form action={dangXuat}><button className="nho">Đăng xuất</button></form>
-      </div>
+      <TaiKhoanToi hoTen={hoTen} tenDangNhap={tenDangNhap} vaiTro={vaiTro} doiMatKhau={() => datDoi(true)} />
       {doi && <DoiMatKhau tenDangNhap={tenDangNhap} dong={() => datDoi(false)} />}
     </header>
   )
+}
+
+/** Hình tròn có chữ cái đầu của tên, bấm vào thì xổ xuống thông tin và các việc của tài khoản */
+function TaiKhoanToi(p: { hoTen: string; tenDangNhap: string; vaiTro: VaiTro; doiMatKhau: () => void }) {
+  const [mo, datMo] = useState(false)
+  const khung = useRef<HTMLDivElement>(null)
+  const nut = useRef<HTMLButtonElement>(null)
+  // Người Việt gọi nhau bằng tên, là chữ cuối của họ tên
+  const chu = (p.hoTen.trim().split(/\s+/).at(-1) ?? '').charAt(0).toUpperCase()
+
+  useEffect(() => {
+    if (!mo) return
+    const ngoai = (e: PointerEvent) => { if (!khung.current?.contains(e.target as Node)) datMo(false) }
+    const phim = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      datMo(false)
+      nut.current?.focus()
+    }
+    document.addEventListener('pointerdown', ngoai)
+    document.addEventListener('keydown', phim)
+    return () => {
+      document.removeEventListener('pointerdown', ngoai)
+      document.removeEventListener('keydown', phim)
+    }
+  }, [mo])
+
+  return (
+    <div className="toi" ref={khung} onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) datMo(false) }}>
+      <button ref={nut} className="tron" aria-label={`Tài khoản ${p.hoTen}`} aria-expanded={mo} aria-controls="xo-tai-khoan" onClick={() => datMo(!mo)}>{chu}</button>
+      <div id="xo-tai-khoan" className="xo" data-mo={mo ? '' : undefined} inert={!mo}>
+        <div className="ai">
+          <b>{p.hoTen}</b>
+          <span>{TEN_VAI_TRO[p.vaiTro]}</span>
+          <span>Tên đăng nhập: {p.tenDangNhap}</span>
+        </div>
+        <button onClick={() => { datMo(false); p.doiMatKhau() }}>Đổi mật khẩu</button>
+        <form action={dangXuat}><NutDangXuat /></form>
+      </div>
+    </div>
+  )
+}
+
+function NutDangXuat() {
+  const { pending } = useFormStatus()
+  return <button className="ra" disabled={pending} aria-busy={pending}>{pending ? 'Đang đăng xuất' : 'Đăng xuất'}</button>
 }
 
 /** Viên xanh nằm dưới mục đang chọn và trượt sang mục mới ngay khi bấm, không đợi trang tải xong */
