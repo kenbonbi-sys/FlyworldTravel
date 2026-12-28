@@ -18,6 +18,10 @@
   transition: --ben 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
   --le: max(16px, calc((100vw - 1200px) / 2));
 }
+/* Người dùng tự chọn nền thì thắng cài đặt của máy */
+:root[data-nen='sang'] { color-scheme: light; }
+:root[data-nen='toi'] { color-scheme: dark; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.28s; }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 16px; }
 body { margin: 0; background: var(--nen); color: var(--chu); font: 16px/1.55 var(--phong), system-ui, sans-serif; overflow-x: clip; }
@@ -86,11 +90,13 @@ textarea { resize: vertical; }
 .ben .ten small { font-size: 13px; font-weight: 400; color: rgb(255 255 255 / 0.62); }
 .ben .xo { position: absolute; inset-inline: 0; bottom: calc(100% + 2px); padding: 6px; background: var(--nen); color: var(--chu); border: 1px solid var(--vien); border-radius: 14px; box-shadow: 0 -10px 36px rgb(6 20 28 / 0.34); transform-origin: 28px 100%; opacity: 0; visibility: hidden; transform: translateY(8px) scale(0.96); transition: opacity 0.18s, transform 0.26s cubic-bezier(0.3, 1.25, 0.5, 1), visibility 0s 0.18s; }
 .ben .xo[data-mo] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-.ben .xo p { padding: 8px 12px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--vien); font-size: 13px; color: var(--mo); overflow-wrap: anywhere; }
-.ben .xo p b { color: var(--chu); }
 .ben .xo button { width: 100%; justify-content: flex-start; gap: 10px; padding: 10px 12px; background: none; color: inherit; font-weight: 500; }
 .ben .xo button:hover, .ben .xo button:focus-visible { background: var(--o); }
 .ben .xo .ra { color: var(--bao); }
+.cong-tac { flex: none; margin-left: auto; width: 38px; height: 22px; padding: 3px; border-radius: 99px; background: light-dark(#8fa3ad, #4b626d); transition: background-color 0.25s; }
+.cong-tac::before { content: ''; display: block; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.25s cubic-bezier(0.3, 1.25, 0.5, 1); }
+[aria-checked='true'] > .cong-tac { background: #0878a8; }
+[aria-checked='true'] > .cong-tac::before { transform: translateX(16px); }
 .ben .xo :focus-visible { outline-color: var(--link); outline-offset: -2px; }
 /* Thu gọn: chỉ còn biểu tượng, chữ mờ đi nhưng trình đọc màn hình vẫn đọc được */
 @media (min-width: 901px) {

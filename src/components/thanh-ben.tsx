@@ -1,17 +1,21 @@
 'use client'
-import { ChartColumn, ChevronsUpDown, KeyRound, LogOut, Menu as BaGach, PanelLeftClose, PanelLeftOpen, ReceiptText, TicketsPlane, Users, X, type LucideIcon } from 'lucide-react'
+import { ChartColumn, ChevronsUpDown, KeyRound, LogOut, Menu as BaGach, Moon, PanelLeftClose, PanelLeftOpen, ReceiptText, TicketsPlane, Users, X, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useFormStatus } from 'react-dom'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { flushSync, useFormStatus } from 'react-dom'
 import { dangXuat, doiMatKhau } from '@/app/actions/tai-khoan'
 import { TEN_VAI_TRO, type VaiTro } from '@/lib/co-ban'
+import type { Nen } from '@/server/giao-dien'
 import { HopThoai, useBao } from './khung'
+
+// Nhớ bằng cookie để server vẽ đúng ngay từ đầu. Xem src/server/giao-dien.ts
+const nho = (ten: string, gt: string) => { document.cookie = `${ten}=${gt}; path=/; max-age=31536000; samesite=lax` }
 
 type Muc = { href: string; ten: string; hinh: LucideIcon }
 
 /** Menu bên trái. Màn hình nhỏ thì thành ngăn kéo, mở bằng nút ba gạch ở thanh trên cùng */
-export function ThanhBen({ hoTen, tenDangNhap, vaiTro, thuSan }: { hoTen: string; tenDangNhap: string; vaiTro: VaiTro; thuSan: boolean }) {
+export function ThanhBen({ hoTen, tenDangNhap, vaiTro, thuSan, nenSan }: { hoTen: string; tenDangNhap: string; vaiTro: VaiTro; thuSan: boolean; nenSan: Nen | null }) {
   const p = usePathname()
   const [mo, datMo] = useState(false)
   const [thu, datThu] = useState(thuSan)
@@ -26,10 +30,9 @@ export function ThanhBen({ hoTen, tenDangNhap, vaiTro, thuSan }: { hoTen: string
     ...(vaiTro === 'super_admin' ? [{ href: '/tai-khoan', ten: 'Quản lí Nhân sự', hinh: Users }] : []),
   ]
 
-  // Nhớ bằng cookie để server vẽ đúng ngay từ đầu, tải lại trang không bị giật từ rộng sang hẹp
   const doiThu = (v: boolean) => {
     datThu(v)
-    document.cookie = `flw_menu=${v ? 'thu' : 'mo'}; path=/; max-age=31536000; samesite=lax`
+    nho('flw_menu', v ? 'thu' : 'mo')
   }
   useEffect(() => {
     const phim = (e: KeyboardEvent) => {
@@ -84,7 +87,7 @@ export function ThanhBen({ hoTen, tenDangNhap, vaiTro, thuSan }: { hoTen: string
           <button ref={nutDong} className="hinh nut-dong" aria-label="Đóng menu" onClick={() => { datMo(false); nutMo.current?.focus() }}><X size={20} /></button>
         </div>
         <DanhMuc muc={muc} bamXong={() => datMo(false)} />
-        <TaiKhoanToi hoTen={hoTen} tenDangNhap={tenDangNhap} vaiTro={vaiTro} doiMatKhau={() => { datMo(false); datDoi(true) }} />
+        <TaiKhoanToi hoTen={hoTen} vaiTro={vaiTro} nenSan={nenSan} doiMatKhau={() => { datMo(false); datDoi(true) }} />
       </aside>
       {doi && <DoiMatKhau tenDangNhap={tenDangNhap} dong={() => datDoi(false)} />}
     </>
@@ -128,7 +131,7 @@ function DanhMuc({ muc, bamXong }: { muc: Muc[]; bamXong: () => void }) {
 }
 
 /** Hình tròn có chữ cái đầu của tên, bấm vào thì xổ ra các việc của tài khoản */
-function TaiKhoanToi(p: { hoTen: string; tenDangNhap: string; vaiTro: VaiTro; doiMatKhau: () => void }) {
+function TaiKhoanToi(p: { hoTen: string; vaiTro: VaiTro; nenSan: Nen | null; doiMatKhau: () => void }) {
   const [mo, datMo] = useState(false)
   const khung = useRef<HTMLDivElement>(null)
   const nut = useRef<HTMLButtonElement>(null)
@@ -156,7 +159,7 @@ function TaiKhoanToi(p: { hoTen: string; tenDangNhap: string; vaiTro: VaiTro; do
   return (
     <div className="toi" ref={khung} onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) datMo(false) }}>
       <div id="xo-tai-khoan" className="xo" data-mo={mo ? '' : undefined} inert={!mo}>
-        <p>Tên đăng nhập: <b>{p.tenDangNhap}</b></p>
+        <CongTacNen san={p.nenSan} />
         <button onClick={() => { datMo(false); p.doiMatKhau() }}><KeyRound size={17} aria-hidden="true" />Đổi mật khẩu</button>
         <form action={dangXuat}><NutDangXuat /></form>
       </div>
@@ -166,6 +169,36 @@ function TaiKhoanToi(p: { hoTen: string; tenDangNhap: string; vaiTro: VaiTro; do
         <ChevronsUpDown size={16} aria-hidden="true" />
       </button>
     </div>
+  )
+}
+
+const NEN_MAY = '(prefers-color-scheme: dark)'
+const theoMay = (goi: () => void) => {
+  const m = matchMedia(NEN_MAY)
+  m.addEventListener('change', goi)
+  return () => m.removeEventListener('change', goi)
+}
+
+function CongTacNen({ san }: { san: Nen | null }) {
+  const [nen, datNen] = useState(san)
+  // Chưa chọn gì thì công tắc phản ánh đúng cài đặt của máy
+  const mayToi = useSyncExternalStore(theoMay, () => matchMedia(NEN_MAY).matches, () => false)
+  const toi = nen ? nen === 'toi' : mayToi
+  const doi = () => {
+    const moi: Nen = toi ? 'sang' : 'toi'
+    const lam = () => {
+      document.documentElement.dataset.nen = moi
+      flushSync(() => datNen(moi))
+    }
+    nho('flw_nen', moi)
+    // Cả trang mờ dần sang nền mới. Trình duyệt cũ hoặc người tắt hiệu ứng thì đổi ngay
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(lam)
+    else lam()
+  }
+  return (
+    <button role="switch" aria-checked={toi} onClick={doi}>
+      <Moon size={17} aria-hidden="true" />Nền tối<span className="cong-tac" aria-hidden="true" />
+    </button>
   )
 }
 
