@@ -84,7 +84,7 @@ textarea { resize: vertical; }
 /* Thanh bên trái */
 .ben, .thanh-tren { background: var(--kinh); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); }
 .ben { position: fixed; inset: 12px auto 12px 12px; z-index: 8; width: calc(var(--ben) - 12px); border: 1px solid var(--vien-kinh); border-radius: 26px; box-shadow: var(--bong); display: flex; flex-direction: column; gap: 18px; padding: 16px 11px 11px; }
-.ben .logo { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 4px 0 12px; }
+.ben .logo { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 2px 0 6px; }
 .ben .logo b { flex: 1; overflow: hidden; transition: opacity 0.2s; }
 .ben .logo b, .thanh-tren b { font-size: 20px; letter-spacing: -0.01em; white-space: nowrap; }
 .hinh { width: 40px; min-height: 40px; padding: 0; background: none; color: inherit; }
@@ -93,10 +93,11 @@ textarea { resize: vertical; }
 .ben .logo .hinh:hover { color: var(--chu); }
 .ben .logo .nut-dong { display: none; }
 .ben .nut-thu { position: relative; }
-.ben nav { position: relative; display: grid; gap: 18px; align-content: start; flex: 1; }
-.ben nav > div { display: grid; gap: 4px; }
-.ben .nhom { height: 28px; padding: 0 15px; font-size: 13px; font-weight: 600; line-height: 22px; color: var(--mo); white-space: nowrap; overflow: hidden; transition: height 0.2s, opacity 0.2s; }
-.ben nav a { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 12px 15px; border-radius: 99px; color: var(--mo); text-decoration: none; font-weight: 500; font-size: 15px; line-height: 1.3; transition: color 0.25s, background-color 0.25s; }
+/* Tên web, tên nhóm, hình tài khoản thẳng một mép trái, các tab thụt vào trong */
+.ben nav { position: relative; display: grid; gap: 26px; align-content: start; flex: 1; }
+.ben nav > div { display: grid; gap: 2px; }
+.ben .nhom { height: 26px; padding: 0 6px; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--chu); white-space: nowrap; overflow: hidden; transition: height 0.2s, opacity 0.2s; }
+.ben nav a { position: relative; display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 8px 16px 8px 18px; border-radius: 99px; color: var(--mo); text-decoration: none; font-weight: 500; font-size: 15px; line-height: 1.3; transition: color 0.25s, background-color 0.25s; }
 .ben nav a svg { flex: none; opacity: 0.85; }
 .ben nav .chu { flex: 1; overflow: hidden; white-space: nowrap; transition: opacity 0.2s; }
 .ben nav a:hover { color: var(--chu); background: var(--re); }
@@ -107,7 +108,7 @@ textarea { resize: vertical; }
 .ben nav[data-do] a[data-chon] { background: none; }
 .ben .vien-truot { position: absolute; inset-inline: 0; top: 0; border-radius: 99px; background: var(--cam); box-shadow: 0 6px 18px rgb(203 74 39 / 0.3); transition: transform 0.4s cubic-bezier(0.3, 1.2, 0.5, 1), height 0.4s; }
 .ben .toi { position: relative; padding-top: 10px; border-top: 1px solid var(--vien); }
-.ben .ai { overflow: hidden; width: 100%; justify-content: flex-start; gap: 12px; padding: 8px 10px; background: none; color: inherit; border-radius: 99px; text-align: left; transition: background-color 0.25s; }
+.ben .ai { overflow: hidden; width: 100%; justify-content: flex-start; gap: 12px; padding: 8px 10px 8px 6px; background: none; color: inherit; border-radius: 99px; text-align: left; transition: background-color 0.25s; }
 .ben .ai:hover, .ben .ai[aria-expanded='true'] { background: var(--re); }
 .ben .ai > svg { flex: none; opacity: 0.6; }
 .ben .tron { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #8fe3f2, #b9dcff); color: #10242b; font-size: 16px; font-weight: 700; }
@@ -132,9 +133,11 @@ textarea { resize: vertical; }
   .ben[data-thu] .ai { padding-inline: 5px; }
   /* Mỗi biểu tượng là một nút tròn trắng */
   .ben[data-thu] nav, .ben[data-thu] nav > div { gap: 10px; }
+  .ben nav a { transition: padding 0.3s cubic-bezier(0.2, 0.9, 0.3, 1), color 0.25s, background-color 0.25s; }
+  .ben[data-thu] nav a { min-height: 48px; padding-inline: 14.5px; }
   /* Thu gọn thì tên nhóm nhường chỗ cho một đường kẻ giữa hai nhóm */
-  .ben[data-thu] .nhom { height: 0; margin-bottom: -10px; opacity: 0; }
-  .ben[data-thu] nav > div + div { border-top: 1px solid var(--vien); padding-top: 10px; }
+  .ben[data-thu] .nhom { height: 0; opacity: 0; }
+  .ben[data-thu] nav > div + div { border-top: 1px solid var(--vien); }
   .ben[data-thu] nav a:not([data-chon]) { background: var(--nut); color: var(--chu); }
   .ben[data-thu] :is(.logo b, .chu, .ten, .ai > svg) { opacity: 0; }
   .ben[data-thu] .xo { inset-inline: 0 auto; width: 232px; }
@@ -342,6 +345,8 @@ dialog form.doc { display: grid; gap: 12px; margin-top: 14px; }
   .thanh-tren { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--vien-kinh); }
   .thanh-tren b { font-size: 18px; }
   .ben .logo .nut-dong { display: inline-flex; }
+  /* Ngón tay cần chỗ bấm rộng hơn chuột */
+  .ben nav a { min-height: 46px; }
   .ben .logo .nut-thu { display: none; }
   .ben { inset: 8px auto 8px 8px; background: var(--kinh-day); width: min(288px, 84vw); visibility: hidden; transform: translateX(calc(-100% - 12px)); transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0s 0.32s; }
   .ben[data-mo] { visibility: visible; transform: none; transition-delay: 0s; }
