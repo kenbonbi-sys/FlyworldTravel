@@ -309,13 +309,24 @@ td .hang { gap: 6px; }
 
 /* ── Trang đăng nhập ── */
 .cong { min-height: 100dvh; display: grid; place-items: center; padding: 20px 16px; }
-.cong > div { width: min(420px, 100%); background: var(--kinh); border: 1px solid var(--vien-kinh); border-radius: 28px; box-shadow: var(--bong); overflow: hidden; }
-.cong .dau { padding: 28px 28px 18px; border-bottom: 1px solid var(--vien); }
-.cong .dau p { font-size: 24px; font-weight: 700; line-height: 1.2; }
-.cong .than { padding: 22px 28px 30px; }
-.cong h1 { font-size: 26px; }
-.cong form { margin-top: 18px; display: grid; gap: 14px; }
-.cong button { width: 100%; min-height: 48px; font-size: 16px; }
+.cong > div { width: min(440px, 100%); padding: 40px clamp(22px, 7vw, 34px) 34px; background: var(--kinh); border: 1px solid var(--vien-kinh); border-radius: 28px; box-shadow: var(--bong); }
+.cong .hieu { display: flex; align-items: center; gap: 14px; }
+.cong .hieu svg { flex: none; }
+.cong h1 { font-size: clamp(22px, 7vw, 30px); line-height: 1.15; letter-spacing: -0.02em; }
+.cong .hieu p { font-size: 16px; line-height: 1.4; color: var(--mo); }
+.cong form { margin-top: 36px; display: grid; gap: 20px; }
+.cong label { font-size: 15px; font-weight: 600; }
+.cong input { margin-top: 8px; min-height: 48px; padding-inline: 14px; }
+.cong .chinh { width: 100%; min-height: 52px; margin-top: 8px; font-size: 17px; }
+.cong .chu-loi { margin-top: -6px; }
+.cong .chu-loi:empty { display: none; }
+.cong .chan { margin-top: 22px; text-align: center; font-size: 15px; color: var(--mo); }
+/* Con mắt để xem lại mật khẩu đang gõ. Edge tự gắn thêm một con mắt nữa nên phải ẩn cái đó */
+.o-mk { position: relative; }
+.o-mk input { padding-right: 54px; }
+.o-mk input::-ms-reveal { display: none; }
+.o-mk > button { position: absolute; right: 5px; bottom: 5px; width: 38px; min-height: 38px; padding: 0; background: none; color: var(--mo); }
+.o-mk > button:hover { background: var(--re); color: var(--chu); }
 
 /* ── Hộp thoại và thông báo ── */
 dialog { width: min(960px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 26px; border: 1px solid var(--vien-kinh); border-radius: 28px; background: var(--kinh-day); -webkit-backdrop-filter: blur(30px) saturate(1.4); backdrop-filter: blur(30px) saturate(1.4); box-shadow: 0 24px 80px rgb(5 40 50 / 0.3); color: var(--chu); }
