@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { datLaiMatKhau, doiVaiTro, khoaMo, taoTaiKhoan } from '@/app/actions/tai-khoan'
 import { TEN_VAI_TRO, homNay, ngayVN, tenDangNhapTu, type VaiTro } from '@/lib/co-ban'
 import type { TaiKhoan } from '@/server/tai-khoan'
-import { XacNhan, useBao } from './khung'
+import { NutChep, XacNhan, useBao } from './khung'
 import { OChon } from './o-chon'
 
 const ngay = (d: Date) => ngayVN(homNay(new Date(d).getTime()))
@@ -67,14 +67,7 @@ export function QuanLyTaiKhoan({ toi, ds }: { toi: number; ds: TaiKhoan[] }) {
             <p>Mật khẩu: <b style={{ fontSize: 20 }}>{moi.mk}</b></p>
             <p className="ghi">Mật khẩu chỉ hiện một lần này. Chép gửi riêng cho {moi.ho_ten}, quên thì đặt mật khẩu mới.</p>
             <div className="hang" style={{ marginTop: 10 }}>
-              <button
-                className="chinh"
-                onClick={() =>
-                  navigator.clipboard
-                    .writeText(`Web Flyworld Travel: ${location.origin}\nTên đăng nhập: ${moi.ten}\nMật khẩu: ${moi.mk}`)
-                    .then(() => bao('Đã chép'), () => bao('Trình duyệt không cho chép, bôi đen rồi chép tay.'))
-                }
-              >Chép tin gửi nhân viên</button>
+              <NutChep nhan="Chép tin gửi nhân viên" lop="chinh" lay={() => `Web Flyworld Travel: ${location.origin}\nTên đăng nhập: ${moi.ten}\nMật khẩu: ${moi.mk}`} />
               <button className="vien" onClick={() => datMoi(null)}>Ẩn đi</button>
             </div>
           </div>

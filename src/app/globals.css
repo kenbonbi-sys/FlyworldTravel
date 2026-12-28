@@ -62,6 +62,16 @@ button:disabled { opacity: 0.5; cursor: default; transform: none; }
 .chinh:hover { background: color-mix(in oklab, var(--den), var(--link) 30%); }
 .nho { min-height: 36px; padding: 6px 12px; font-size: 14px; }
 .vien { border: 1px solid var(--vien); }
+/* Hai mặt chữ nằm chồng một ô nên đổi qua lại mà nút không co giãn: mặt cũ trượt lên, mặt có dấu tick trượt vào, nét tick tự vẽ */
+.chep { position: relative; display: inline-grid; overflow: hidden; transition: background-color 0.35s, border-color 0.35s, transform 0.12s; }
+.chep > .truoc, .chep > .sau { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.26s; }
+.chep > .sau { opacity: 0; transform: translateY(24px) scale(0.85); }
+.chep[data-roi] > .truoc { opacity: 0; transform: translateY(-24px) scale(0.85); }
+.chep[data-roi] > .sau { opacity: 1; transform: none; }
+.chep[data-roi] { background: color-mix(in oklab, var(--nen), var(--link) 24%); border-color: var(--link); }
+.chep.chinh[data-roi] { background: color-mix(in oklab, var(--den), var(--link) 30%); }
+.chep .sau path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.chep[data-roi] .sau path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.4s 0.16s cubic-bezier(0.6, 0, 0.3, 1); }
 label { display: block; font-size: 14px; font-weight: 500; }
 input, textarea, .o-nut { display: block; width: 100%; margin-top: 4px; min-height: 44px; padding: 9px 11px; font-family: inherit; font-size: 16px; line-height: 1.4; border: 1px solid var(--vien); border-radius: 12px; background: var(--nhap); color: var(--chu); transition: background-color 0.2s, border-color 0.2s; }
 input:focus, textarea:focus, .o-nut:focus { background: light-dark(#fff, rgb(255 255 255 / 0.11)); }

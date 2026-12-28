@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { luuChiPhi, thuTien, xoaChiPhi, xoaThu } from '@/app/actions/quan-ly'
 import { LOAI_CHI_PHI, hienSo, ngayVN, tenKy, tien, tinhTien } from '@/lib/co-ban'
 import type { ChiPhi, CongTyNo, LanThu } from '@/server/bao-cao'
-import { HopThoai, XacNhan, useBao, type TayHop } from './khung'
+import { HopThoai, NutChep, XacNhan, useBao, type TayHop } from './khung'
 import { useLoc } from './man-ve'
 import { OChon, ONgay, mucTu } from './o-chon'
 
@@ -18,19 +18,18 @@ export function ChonThang({ ky, cacKy }: { ky: string; cacKy: string[] }) {
 const conNo = (v: number) => (v < 0 ? `Trả dư ${tien(-v)}` : tien(v))
 
 export function CongNoCongTy({ ky, ds, thu, homNay }: { ky: string; ds: CongTyNo[]; thu: LanThu[]; homNay: string }) {
-  const bao = useBao()
   const [mo, datMo] = useState<{ ten: string; tu: Element } | null>(null)
-  const chep = () => {
+  const bangChep = () => {
     const o = (s: string) => (/^[=+@-]/.test(s) ? `'${s}` : s)
     const bang = [['Công ty', 'Khách', 'Doanh thu', 'Lãi gộp', 'Đã thu', 'Còn nợ tháng này', 'Tổng nợ'], ...ds.map(c => [o(c.ten), c.khach, c.doanh_thu, c.lai, c.da_thu, c.con_no, c.tong_no])]
-    navigator.clipboard.writeText(bang.map(r => r.join('\t')).join('\n')).then(() => bao(`Đã chép ${ds.length} công ty`), () => bao('Trình duyệt không cho chép.'))
+    return bang.map(r => r.join('\t')).join('\n')
   }
   const cty = mo ? ds.find(c => c.ten === mo.ten) : undefined
   return (
     <section className="dai">
       <div className="hang">
         <h2>Công nợ theo công ty, tháng {tenKy(ky)}</h2>
-        {ds.length > 0 && <button onClick={chep}>Chép sang Excel</button>}
+        {ds.length > 0 && <NutChep nhan="Chép sang Excel" lay={bangChep} />}
       </div>
       <table className="xep" style={{ marginTop: 12 }}>
         <thead><tr><th>Công ty</th><th className="p">Khách</th><th className="p">Doanh thu</th><th className="p">Lãi gộp</th><th className="p">Đã thu</th><th className="p">Còn nợ tháng này</th><th className="p">Tổng nợ</th><th>Thao tác</th></tr></thead>

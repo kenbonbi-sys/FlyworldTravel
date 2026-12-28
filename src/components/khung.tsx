@@ -1,5 +1,5 @@
 'use client'
-import { ChevronRight, X } from 'lucide-react'
+import { ChevronRight, Copy, X } from 'lucide-react'
 import { createContext, use, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { bayRa, bayVe } from './chuyen-dong'
 
@@ -106,6 +106,33 @@ export function XacNhan(p: {
         </>
       )}
     </HopThoai>
+  )
+}
+
+/** Nút chép: chép xong thì chính nút đó đổi thành dấu tick một lúc rồi trở lại. Chỉ khi chép không được mới hiện thông báo */
+export function NutChep({ nhan, lay, lop }: { nhan: string; lay: () => string; lop?: string }) {
+  const bao = useBao()
+  const [roi, datRoi] = useState(false)
+  const hen = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(hen.current), [])
+  const chep = async () => {
+    try {
+      await navigator.clipboard.writeText(lay())
+    } catch {
+      return bao('Trình duyệt không cho chép, bôi đen rồi chép tay.')
+    }
+    datRoi(true)
+    clearTimeout(hen.current)
+    hen.current = setTimeout(() => datRoi(false), 2200)
+  }
+  return (
+    <button type="button" className={['chep', lop].filter(Boolean).join(' ')} data-roi={roi ? '' : undefined} aria-label={nhan} onClick={chep}>
+      <span className="truoc" aria-hidden="true"><Copy size={17} />{nhan}</span>
+      <span className="sau" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m4.5 12.5 5 5 10-11" pathLength="1" /></svg>Đã chép
+      </span>
+      <span className="an-chu" role="status">{roi && 'Đã chép'}</span>
+    </button>
   )
 }
 

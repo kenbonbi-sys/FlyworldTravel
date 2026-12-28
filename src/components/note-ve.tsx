@@ -7,7 +7,7 @@ import type { CachLuu, KetQuaLuu } from '@/lib/ket-qua'
 import type { GoiY } from '@/server/ve'
 import { rung } from './chuyen-dong'
 import { CacO, KhungChuaLuu, tuTinh, useTiGia, type Truong } from './form-ve'
-import { HopThoai, MoRa, XacNhan, useBao, type TayHop } from './khung'
+import { HopThoai, MoRa, NutChep, XacNhan, useBao, type TayHop } from './khung'
 import { OGoiY, ONgay } from './o-chon'
 
 const MAU = `CÔNG TY - người đặt - giá 1 khách (tên mình)
@@ -187,7 +187,7 @@ export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenT
         </div>
         <MoRa nhan="Mẫu note">
           <pre>{MAU}{'\n\n'}{CACH_GHI}</pre>
-          <button className="vien" onClick={() => navigator.clipboard.writeText(MAU).then(() => bao('Đã chép mẫu note'), () => bao('Trình duyệt không cho chép.'))}>Chép mẫu</button>
+          <NutChep nhan="Chép mẫu" lop="vien" lay={() => MAU} />
         </MoRa>
       </div>
 
