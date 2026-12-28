@@ -16,7 +16,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "tao-admin": "tsx scripts/tao-admin.ts",
     "du-lieu-mau": "tsx --conditions=react-server scripts/du-lieu-mau.ts",
-    "noi-supabase": "tsx scripts/noi-supabase.ts"
+    "noi-supabase": "tsx scripts/noi-supabase.ts",
+    "gui-env-vercel": "tsx scripts/gui-env-vercel.ts"
   },
   "dependencies": {
     "exceljs": "^4.4.0",
