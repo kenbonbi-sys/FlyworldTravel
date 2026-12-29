@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Q }) {
     <>
       <section className="tieu-de">
         <h1>Báo cáo xuất vé</h1>
-        <div className="the-so"><b>{soThang}</b><span>Tổng số vé đã note tháng {tenKy(kyNay)}</span></div>
+        <div className="the-so khoi-sang"><b>{soThang}</b><span>Tổng số vé đã note tháng {tenKy(kyNay)}</span></div>
       </section>
       <ManVe tenToi={u.ho_ten} goiY={goiY} loc={loc} tatCaNgay={moiNgay(loc)} ngay={[...ngay]} ds={ds} chuaNote={chuaNote} kyBangKe={ky && { tu: ky.tu, den: ky.den }} />
     </>

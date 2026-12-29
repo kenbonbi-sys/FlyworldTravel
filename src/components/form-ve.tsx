@@ -1,5 +1,9 @@
 'use client'
 import { useId, useRef, type ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { LOAI_VE, hienSo, ngayVN, tinhTien, type Loi, type VeNhap } from '@/lib/co-ban'
 import type { CachLuu, KetQuaLuu } from '@/lib/ket-qua'
 import type { GoiY } from '@/server/ve'
@@ -46,14 +50,14 @@ export function CacO(p: { v: VeNhap; doi: (k: Truong, gt: string) => void; roi?:
         if (o.kieu === 'ngay') return <ONgay key={o.k} {...rieng} roi={roi} />
         if (o.goiY) return <OGoiY key={o.k} {...rieng} ds={p.goiY[o.goiY]} roi={roi} />
         return (
-          <label key={o.k} className={lop || undefined} data-o={o.k}>
+          <Label key={o.k} className={lop || undefined} data-o={o.k}>
             {o.ten}
             {o.kieu === 'doan' ? (
-              <textarea {...chung} rows={2} placeholder={`Mỗi dòng một ${o.k === 'so_ve' ? 'số vé' : 'khách'}`} onChange={e => p.doi(o.k, e.target.value)} />
+              <Textarea {...chung} rows={2} placeholder={`Mỗi dòng một ${o.k === 'so_ve' ? 'số vé' : 'khách'}`} onChange={e => p.doi(o.k, e.target.value)} />
             ) : (
-              <input {...chung} inputMode={o.kieu === 'tien' ? 'decimal' : undefined} autoComplete="off" onChange={e => p.doi(o.k, e.target.value)} />
+              <Input {...chung} inputMode={o.kieu === 'tien' ? 'decimal' : undefined} autoComplete="off" onChange={e => p.doi(o.k, e.target.value)} />
             )}
-          </label>
+          </Label>
         )
       })}
     </>
@@ -100,7 +104,7 @@ export function BangKhac({ loi, lay }: { loi: Loi[]; lay?: (e: Loi) => void }) {
           <dt>{e.nhan}</dt>
           <dd><small>Bạn ghi</small>{e.ghi || 'chưa ghi'}</dd>
           <dd className="dam"><small>BGT</small>{e.bgt}</dd>
-          <dd className="lay">{lay && e.sua != null && <button type="button" className="nho" onClick={() => lay(e)}>Lấy theo BGT</button>}</dd>
+          <dd className="lay">{lay && e.sua != null && <Button variant="outline" size="sm" type="button" onClick={() => lay(e)}>Lấy theo BGT</Button>}</dd>
         </div>
       ))}
     </dl>
@@ -117,7 +121,7 @@ export function KhungChuaLuu(p: {
         <h3>{p.kq.chan.tieuDe}</h3>
         <p className="bao">{p.kq.chan.noiDung}</p>
         {p.kq.chan.vuotDuoc && (
-          <div className="hang"><button type="button" disabled={p.dang} onClick={() => p.luu('chu')}>Vẫn lưu, chỉ super admin</button></div>
+          <div className="hang"><Button variant="outline" type="button" disabled={p.dang} onClick={() => p.luu('chu')}>Vẫn lưu, chỉ super admin</Button></div>
         )}
       </div>
     )
@@ -137,15 +141,15 @@ export function KhungChuaLuu(p: {
       {trung.map(b => (
         <p key={b.id}>
           Ngày xuất {ngayVN(b.ngay_xuat)}{b.nguoi && `, ${b.nguoi} ghi`}{' '}
-          {p.moVe && <button type="button" className="nho" onClick={e => p.moVe!(b.id, e.currentTarget)}>Mở dòng cũ</button>}
+          {p.moVe && <Button variant="outline" size="sm" type="button" onClick={e => p.moVe!(b.id, e.currentTarget)}>Mở dòng cũ</Button>}
         </p>
       ))}
       {khac.some(k => k.khongCo) && <p>BGT không có vé này. Kiểm tra lại code và số vé.</p>}
       {loi.length > 0 && <BangKhac loi={loi} lay={p.layTheoBgt && (e => p.layTheoBgt!(e))} />}
       {nhieu && loi.length > 0 && <p className="ghi">Áp dụng cho {khac.length} dòng đang tách.</p>}
       <div className="hang">
-        <button type="button" className="chinh" disabled={p.dang} aria-busy={p.dang} onClick={() => p.luu('thuong')}>{p.nut ?? 'Lưu vé'}</button>
-        <button type="button" disabled={p.dang} onClick={() => p.luu('xac_nhan')}>{khac.length ? 'Xác nhận lưu' : 'Vẫn lưu thêm'}</button>
+        <Button type="button" disabled={p.dang} aria-busy={p.dang} onClick={() => p.luu('thuong')}>{p.nut ?? 'Lưu vé'}</Button>
+        <Button variant="outline" type="button" disabled={p.dang} onClick={() => p.luu('xac_nhan')}>{khac.length ? 'Xác nhận lưu' : 'Vẫn lưu thêm'}</Button>
       </div>
     </div>
   )

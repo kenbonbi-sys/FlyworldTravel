@@ -8,6 +8,8 @@ import type { NextConfig } from 'next'
 if (process.env.DATABASE_URL) process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY ??= createHash('sha256').update(`lenh-server|${process.env.DATABASE_URL}`).digest('base64')
 
 const config: NextConfig = {
+  // Tailwind cho shadcn. Xem node_modules/next/dist/docs/app/getting-started/css.md
+  turbopack: { rules: { '*.css': { loaders: ['@tailwindcss/turbopack'] } } },
   // Đọc và ghi Excel chạy trong Node, không gói vào bundle
   serverExternalPackages: ['exceljs', 'xlsx'],
   experimental: {

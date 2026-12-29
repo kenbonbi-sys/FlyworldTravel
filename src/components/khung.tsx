@@ -1,6 +1,7 @@
 'use client'
 import { ChevronRight, Copy, X } from 'lucide-react'
 import { createContext, use, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { Button } from '@/components/ui/button'
 import { bayRa, bayVe } from './chuyen-dong'
 
 // ───────── Thông báo ngắn ở cuối màn hình, có thể kèm nút Hoàn tác ─────────
@@ -24,7 +25,7 @@ export function KhungBao({ children }: { children: ReactNode }) {
           <div className="thong-bao">
             {tb.chu}
             {tb.hoanTac && (
-              <button onClick={() => { tb.hoanTac!(); dat(null) }}>Hoàn tác</button>
+              <Button variant="outline" size="sm" onClick={() => { tb.hoanTac!(); dat(null) }}>Hoàn tác</Button>
             )}
           </div>
         )}
@@ -62,7 +63,7 @@ export function HopThoai({ dong, hep, tu, x, ref, children }: { dong: () => void
   }, [])
   return (
     <dialog ref={hop} tabIndex={-1} className={hep ? 'hep' : undefined} onCancel={e => { e.preventDefault(); dongEm() }}>
-      {x && <button type="button" className="nut-x" aria-label="Đóng" onClick={dongEm}><X size={20} aria-hidden="true" /></button>}
+      {x && <Button variant="ghost" size="icon" type="button" className="nut-x" aria-label="Đóng" onClick={dongEm}><X size={20} aria-hidden="true" /></Button>}
       {children}
     </dialog>
   )
@@ -96,12 +97,12 @@ export function XacNhan(p: {
           <h2>{p.hoi}</h2>
           {p.children}
           <div className="hang chan-hop">
-            <button data-dau onClick={() => hop.current?.dong()}>{p.khong ?? 'Không'}</button>
-            <button className="chinh" disabled={buoc === 'dang'} aria-busy={buoc === 'dang'} onClick={async () => {
+            <Button variant="outline" data-dau onClick={() => hop.current?.dong()}>{p.khong ?? 'Không'}</Button>
+            <Button disabled={buoc === 'dang'} aria-busy={buoc === 'dang'} onClick={async () => {
               datBuoc('dang')
               const r = await p.lam()
               datBuoc(p.xong && r !== false ? 'xong' : 'hoi')
-            }}>{buoc !== 'dang' && p.bieuTuong}{p.nut}</button>
+            }}>{buoc !== 'dang' && p.bieuTuong}{p.nut}</Button>
           </div>
         </>
       )}
@@ -110,7 +111,7 @@ export function XacNhan(p: {
 }
 
 /** Nút chép: chép xong thì chính nút đó đổi thành dấu tick một lúc rồi trở lại. Chỉ khi chép không được mới hiện thông báo */
-export function NutChep({ nhan, lay, lop }: { nhan: string; lay: () => string; lop?: string }) {
+export function NutChep({ nhan, lay, chinh }: { nhan: string; lay: () => string; chinh?: boolean }) {
   const bao = useBao()
   const [roi, datRoi] = useState(false)
   const hen = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -126,13 +127,13 @@ export function NutChep({ nhan, lay, lop }: { nhan: string; lay: () => string; l
     hen.current = setTimeout(() => datRoi(false), 2200)
   }
   return (
-    <button type="button" className={['chep', lop].filter(Boolean).join(' ')} data-roi={roi ? '' : undefined} aria-label={nhan} onClick={chep}>
+    <Button variant={chinh ? 'default' : 'outline'} type="button" className="chep" data-roi={roi ? '' : undefined} aria-label={nhan} onClick={chep}>
       <span className="truoc" aria-hidden="true"><Copy size={17} />{nhan}</span>
       <span className="sau" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m4.5 12.5 5 5 10-11" pathLength="1" /></svg>Đã chép
       </span>
       <span className="an-chu" role="status">{roi && 'Đã chép'}</span>
-    </button>
+    </Button>
   )
 }
 
@@ -142,7 +143,7 @@ export function MoRa({ nhan, lop, moSan = false, children }: { nhan: string; lop
   const [mo, datMo] = useState(moSan)
   return (
     <div className="mo-ra" data-mo={mo ? '' : undefined}>
-      <button type="button" className={lop} aria-expanded={mo} aria-controls={id} onClick={() => datMo(x => !x)}><ChevronRight size={18} aria-hidden="true" />{nhan}</button>
+      <Button variant="link" type="button" className={lop} aria-expanded={mo} aria-controls={id} onClick={() => datMo(x => !x)}><ChevronRight size={18} aria-hidden="true" />{nhan}</Button>
       <div id={id} className="mo-than" inert={!mo}><div><div className="mo-trong">{children}</div></div></div>
     </div>
   )

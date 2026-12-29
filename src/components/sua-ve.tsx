@@ -1,6 +1,7 @@
 'use client'
 import { Save, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import type { VeNhap } from '@/lib/co-ban'
 import type { CachLuu, KetQuaLuu } from '@/lib/ket-qua'
 import type { GoiY } from '@/server/ve'
@@ -66,9 +67,9 @@ export function SuaVe({ id, tu, goiY, dong }: MoSua & { goiY: GoiY; dong: () => 
             <CacO v={v} doi={doi} goiY={goiY} coChuyenBay roi={async k => { if (k === 'gia_usd' || k === 'ngay_xuat') datTb((await lay(v)).cau) }} />
             {kq && <KhungChuaLuu kq={kq} dang={dang} luu={luu} nut="Lưu" layTheoBgt={e => doi(e.truong as Truong, e.sua!)} />}
             <div className="hang het chan-hop">
-              <button type="button" className="trai" onClick={() => datXoa(true)}><Trash2 size={18} aria-hidden="true" />Xóa vé</button>
+              <Button variant="destructive" type="button" className="trai" onClick={() => datXoa(true)}><Trash2 size={18} aria-hidden="true" />Xóa vé</Button>
               <span className="ghi" role="status">{tb}</span>
-              <button className="chinh" disabled={dang} aria-busy={dang}>{!dang && <Save size={18} aria-hidden="true" />}{dang ? 'Đang lưu' : 'Lưu'}</button>
+              <Button disabled={dang} aria-busy={dang}>{!dang && <Save size={18} aria-hidden="true" />}{dang ? 'Đang lưu' : 'Lưu'}</Button>
             </div>
           </form>
         )}

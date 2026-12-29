@@ -1,5 +1,9 @@
 'use client'
 import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { TEN_VAI_TRO, homNay, ngayVN, tenDangNhapTu, type VaiTro } from '@/lib/co-ban'
 import type { TaiKhoan } from '@/server/tai-khoan'
 import { datLaiMatKhau, doiVaiTro, khoaMo, taoTaiKhoan } from './goi'
@@ -36,7 +40,7 @@ export function QuanLyTaiKhoan({ toi, ds }: { toi: number; ds: TaiKhoan[] }) {
 
   return (
     <>
-      <section className="dai">
+      <Card className="dai">
         <h2>Tạo tài khoản</h2>
         <form
           className="loc"
@@ -49,16 +53,16 @@ export function QuanLyTaiKhoan({ toi, ds }: { toi: number; ds: TaiKhoan[] }) {
             }
           }}
         >
-          <label>Tên nhân viên
-            <input required maxLength={60} autoComplete="off" placeholder="Hân" value={ten}
+          <Label>Tên nhân viên
+            <Input required maxLength={60} autoComplete="off" placeholder="Hân" value={ten}
               onChange={e => { datTen(e.target.value); datDn(tenDangNhapTu(e.target.value)) }} />
-          </label>
-          <label>Tên đăng nhập
-            <input required minLength={2} maxLength={30} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="han" value={dn}
+          </Label>
+          <Label>Tên đăng nhập
+            <Input required minLength={2} maxLength={30} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="han" value={dn}
               onChange={e => datDn(tenDangNhapTu(e.target.value))} />
-          </label>
+          </Label>
           <OChon nhan="Quyền" gt={quyen} ds={QUYEN} doi={v => datQuyen(v as VaiTro)} />
-          <button className="chinh" disabled={dang} aria-busy={dang}>Tạo tài khoản</button>
+          <Button disabled={dang} aria-busy={dang}>Tạo tài khoản</Button>
         </form>
         {moi && (
           <div className="khoi ke" role="status">
@@ -67,14 +71,14 @@ export function QuanLyTaiKhoan({ toi, ds }: { toi: number; ds: TaiKhoan[] }) {
             <p>Mật khẩu: <b style={{ fontSize: 20 }}>{moi.mk}</b></p>
             <p className="ghi">Mật khẩu chỉ hiện một lần này. Chép gửi riêng cho {moi.ho_ten}, quên thì đặt mật khẩu mới.</p>
             <div className="hang" style={{ marginTop: 10 }}>
-              <NutChep nhan="Chép tin gửi nhân viên" lop="chinh" lay={() => `Web Flyworld Travel: ${location.origin}\nTên đăng nhập: ${moi.ten}\nMật khẩu: ${moi.mk}`} />
-              <button className="vien" onClick={() => datMoi(null)}>Ẩn đi</button>
+              <NutChep nhan="Chép tin gửi nhân viên" chinh lay={() => `Web Flyworld Travel: ${location.origin}\nTên đăng nhập: ${moi.ten}\nMật khẩu: ${moi.mk}`} />
+              <Button variant="outline" onClick={() => datMoi(null)}>Ẩn đi</Button>
             </div>
           </div>
         )}
-      </section>
+      </Card>
 
-      <section className="dai">
+      <Card className="dai">
         <h2>Tài khoản đã tạo</h2>
         <div className="ds-tk">
           {ds.map(t => (
@@ -99,25 +103,25 @@ export function QuanLyTaiKhoan({ toi, ds }: { toi: number; ds: TaiKhoan[] }) {
                           lam: async () => void (await chay(() => doiVaiTro(t.id, v), `Đã chuyển ${t.ho_ten} thành ${TEN_VAI_TRO[v]}`)),
                         })
                       }} />
-                      <button className="nho" disabled={dang} onClick={() => datHoi({
+                      <Button variant="outline" size="sm" disabled={dang} onClick={() => datHoi({
                         cau: `Đặt mật khẩu mới cho ${t.ho_ten}?`, nut: 'Đặt mật khẩu mới', giai: 'Mật khẩu cũ hết dùng được, mọi máy đang đăng nhập sẽ bị thoát.',
                         lam: async () => void (await hienMatKhau(() => datLaiMatKhau(t.id)), scrollTo({ top: 0, behavior: 'smooth' })),
-                      })}>Đặt mật khẩu mới</button>
+                      })}>Đặt mật khẩu mới</Button>
                     </>
                   )}
-                  <button className="nho" disabled={dang} onClick={() => t.khoa
+                  <Button variant="outline" size="sm" disabled={dang} onClick={() => t.khoa
                     ? chay(() => khoaMo(t.id, false), `Đã mở khóa ${t.ho_ten}`)
                     : datHoi({
                         cau: `Khóa tài khoản ${t.ho_ten}?`, nut: 'Khóa', giai: 'Người này bị thoát ra ngay và không đăng nhập được. Vé đã note vẫn còn nguyên.',
                         lam: async () => void (await chay(() => khoaMo(t.id, true), `Đã khóa ${t.ho_ten}`)),
                       })
-                  }>{t.khoa ? 'Mở khóa' : 'Khóa'}</button>
+                  }>{t.khoa ? 'Mở khóa' : 'Khóa'}</Button>
                 </div>
               )}
             </div>
           ))}
         </div>
-      </section>
+      </Card>
       {hoi && (
         <XacNhan hoi={hoi.cau} nut={hoi.nut} lam={hoi.lam} dong={() => datHoi(null)}>
           {hoi.giai && <p className="ghi" style={{ marginTop: 8 }}>{hoi.giai}</p>}

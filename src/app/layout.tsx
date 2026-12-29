@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
-import { Be_Vietnam_Pro } from 'next/font/google'
+import { Google_Sans_Flex } from 'next/font/google'
 import { giaoDien } from '@/server/giao-dien'
 import './globals.css'
 
-const phong = Be_Vietnam_Pro({ subsets: ['vietnamese', 'latin'], weight: ['400', '500', '600', '700'], variable: '--phong', display: 'swap' })
+const phong = Google_Sans_Flex({ subsets: ['vietnamese', 'latin'], variable: '--phong', display: 'swap', adjustFontFallback: false })
 
 export const metadata: Metadata = {
   title: { default: 'Flyworld Travel nội bộ', template: '%s | Flyworld Travel' },

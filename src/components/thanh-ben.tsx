@@ -4,6 +4,11 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync, useFormStatus } from 'react-dom'
+import { BieuTuong } from '@/components/bieu-tuong'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { TEN_VAI_TRO, type VaiTro } from '@/lib/co-ban'
 import type { Nen } from '@/server/giao-dien'
 import { dangXuat, doiMatKhau } from './goi'
@@ -79,18 +84,18 @@ export function ThanhBen({ hoTen, tenDangNhap, vaiTro, thuSan, nenSan }: { hoTen
   return (
     <>
       <div className="thanh-tren">
-        <button ref={nutMo} className="hinh" aria-label="Mở menu" aria-expanded={mo} aria-controls="thanh-ben" onClick={() => datMo(true)}><BaGach size={22} /></button>
-        <b>Flyworld Travel</b>
+        <Button variant="ghost" size="icon" ref={nutMo} aria-label="Mở menu" aria-expanded={mo} aria-controls="thanh-ben" onClick={() => datMo(true)}><BaGach size={22} /></Button>
+        <b><BieuTuong />Flyworld Travel</b>
       </div>
       <div className="man" data-mo={mo ? '' : undefined} onClick={() => datMo(false)} />
       <aside id="thanh-ben" className="ben" data-mo={mo ? '' : undefined} data-thu={thu ? '' : undefined}>
         <div className="logo">
-          <b>Flyworld Travel</b>
-          <button className="hinh nut-thu" aria-label={thu ? 'Mở rộng menu' : 'Thu gọn menu'} aria-expanded={!thu} aria-controls="thanh-ben" aria-keyshortcuts="Control+Shift+B"
+          <b><BieuTuong />Flyworld Travel</b>
+          <Button variant="ghost" size="icon" className="nut-thu" aria-label={thu ? 'Mở rộng menu' : 'Thu gọn menu'} aria-expanded={!thu} aria-controls="thanh-ben" aria-keyshortcuts="Control+Shift+B"
             data-ten={`${thu ? 'Mở rộng' : 'Thu gọn'} (Ctrl+Shift+B)`} onClick={() => doiThu(!thu)}>
             {thu ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
-          </button>
-          <button ref={nutDong} className="hinh nut-dong" aria-label="Đóng menu" onClick={() => { datMo(false); nutMo.current?.focus() }}><X size={20} /></button>
+          </Button>
+          <Button variant="ghost" size="icon" ref={nutDong} className="nut-dong" aria-label="Đóng menu" onClick={() => { datMo(false); nutMo.current?.focus() }}><X size={20} /></Button>
         </div>
         <DanhMuc nhom={nhom} bamXong={() => datMo(false)} />
         <TaiKhoanToi hoTen={hoTen} vaiTro={vaiTro} nenSan={nenSan} doiMatKhau={() => { datMo(false); datDoi(true) }} />
@@ -100,7 +105,7 @@ export function ThanhBen({ hoTen, tenDangNhap, vaiTro, thuSan, nenSan }: { hoTen
   )
 }
 
-/** Viên xanh nằm dưới mục đang chọn và trượt sang mục mới ngay khi bấm, không đợi trang tải xong */
+/** Miếng trắng nằm dưới mục đang chọn và trượt sang mục mới ngay khi bấm, không đợi trang tải xong */
 function DanhMuc({ nhom, bamXong }: { nhom: Nhom[]; bamXong: () => void }) {
   const p = usePathname()
   const nav = useRef<HTMLElement>(null)
@@ -171,7 +176,7 @@ function TaiKhoanToi(p: { hoTen: string; vaiTro: VaiTro; nenSan: Nen | null; doi
     <div className="toi" ref={khung} onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) datMo(false) }}>
       <div id="xo-tai-khoan" className="xo" data-mo={mo ? '' : undefined} inert={!mo}>
         <CongTacNen san={p.nenSan} />
-        <button onClick={() => { datMo(false); p.doiMatKhau() }}><KeyRound size={17} aria-hidden="true" />Đổi mật khẩu</button>
+        <button className="muc" onClick={() => { datMo(false); p.doiMatKhau() }}><KeyRound size={17} aria-hidden="true" />Đổi mật khẩu</button>
         <form action={dangXuat}><NutDangXuat /></form>
       </div>
       <button ref={nut} className="ai" aria-label={`Tài khoản ${p.hoTen}`} aria-expanded={mo} aria-controls="xo-tai-khoan" onClick={() => datMo(!mo)}>
@@ -207,15 +212,15 @@ function CongTacNen({ san }: { san: Nen | null }) {
     else lam()
   }
   return (
-    <button role="switch" aria-checked={toi} onClick={doi}>
-      <Moon size={17} aria-hidden="true" />Nền tối<span className="cong-tac" aria-hidden="true" />
-    </button>
+    <label>
+      <Moon size={17} aria-hidden="true" />Nền tối<Switch checked={toi} onCheckedChange={doi} />
+    </label>
   )
 }
 
 function NutDangXuat() {
   const { pending } = useFormStatus()
-  return <button className="ra" disabled={pending} aria-busy={pending}>{!pending && <LogOut size={17} aria-hidden="true" />}{pending ? 'Đang đăng xuất' : 'Đăng xuất'}</button>
+  return <button className="muc ra" disabled={pending} aria-busy={pending}>{!pending && <LogOut size={17} aria-hidden="true" />}{pending ? 'Đang đăng xuất' : 'Đăng xuất'}</button>
 }
 
 function DoiMatKhau({ tenDangNhap, dong }: { tenDangNhap: string; dong: () => void }) {
@@ -243,12 +248,12 @@ function DoiMatKhau({ tenDangNhap, dong }: { tenDangNhap: string; dong: () => vo
         }}
       >
         <input type="text" autoComplete="username" value={tenDangNhap} readOnly hidden />
-        <label>Mật khẩu đang dùng<input data-dau name="cu" type="password" required autoComplete="current-password" /></label>
-        <label>Mật khẩu mới, ít nhất 10 ký tự<input name="moi" type="password" required minLength={10} maxLength={100} autoComplete="new-password" /></label>
-        <label>Gõ lại mật khẩu mới<input name="lai" type="password" required maxLength={100} autoComplete="new-password" /></label>
+        <Label>Mật khẩu đang dùng<Input data-dau name="cu" type="password" required autoComplete="current-password" /></Label>
+        <Label>Mật khẩu mới, ít nhất 10 ký tự<Input name="moi" type="password" required minLength={10} maxLength={100} autoComplete="new-password" /></Label>
+        <Label>Gõ lại mật khẩu mới<Input name="lai" type="password" required maxLength={100} autoComplete="new-password" /></Label>
         <p className="bao" role="alert">{loi}</p>
         <div className="hang chan-hop">
-          <button className="chinh" disabled={dang} aria-busy={dang}>{!dang && <KeyRound size={18} aria-hidden="true" />}Đổi mật khẩu</button>
+          <Button disabled={dang} aria-busy={dang}>{!dang && <KeyRound size={18} aria-hidden="true" />}Đổi mật khẩu</Button>
         </div>
       </form>
     </HopThoai>

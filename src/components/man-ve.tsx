@@ -1,6 +1,11 @@
 'use client'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { LOAI_VE, dong, ngayVN, tenKy, tien, type VeNhap } from '@/lib/co-ban'
 import { taLoi, tenKhachBangKe } from '@/lib/doi-chieu'
 import type { VeHien } from '@/lib/ket-qua'
@@ -48,15 +53,15 @@ export function OTim({ gt, nhan, goi, dat }: { gt: string; nhan: string; goi: st
   const hen = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(hen.current), [])
   return (
-    <label>
+    <Label>
       {nhan}
-      <input type="search" placeholder={goi} value={q} onChange={e => {
+      <Input type="search" placeholder={goi} value={q} onChange={e => {
         const t = e.target.value
         datQ(t)
         clearTimeout(hen.current)
         hen.current = setTimeout(() => dat(t.trim()), 350)
       }} />
-    </label>
+    </Label>
   )
 }
 
@@ -86,7 +91,7 @@ export function ManVe(p: P) {
       <NoteVe goiY={p.goiY} tenToi={p.tenToi} moiVao={moiVao} moVe={(id, tu) => datSua({ id, tu })}
         daLuu={ngay => { if (loc.ngay && !ngay.startsWith(loc.ngay)) dat({ ngay, so: '' }) }} />
 
-      <section className="dai">
+      <Card className="dai">
         <div className="hang">
           <h2>Vé đã note</h2>
           <span className="ghi">{p.kyBangKe ? `Bảng kê BGT: ${ngayVN(p.kyBangKe.tu)} đến ${ngayVN(p.kyBangKe.den)}` : 'Chưa có bảng kê BGT'}</span>
@@ -112,7 +117,7 @@ export function ManVe(p: P) {
                     <b>{r.code || r.so_ct}</b> {tenKhachBangKe(r.ten_khach).join(', ')}{r.loai === 'R' && ' (hoàn)'}
                     <span className="phu">{r.so_ct}{loc.ngay.length !== 10 || loc.q ? `, xuất ${ngayVN(r.ngay)}` : ''}</span>
                   </p>
-                  <button className="nho" onClick={() => noteTu(r)} aria-label={`Note vé ${r.code || r.so_ct}`}>Note</button>
+                  <Button variant="outline" size="sm" onClick={() => noteTu(r)} aria-label={`Note vé ${r.code || r.so_ct}`}>Note</Button>
                 </div>
               ))}
             </div>
@@ -124,23 +129,23 @@ export function ManVe(p: P) {
           {p.tatCaNgay ? 'Tìm thấy trong tất cả các ngày' : 'Tổng số vé đã note'}: {ds.tongKhach}
           {ds.tongDong !== ds.tongKhach && <span className="ghi"> ({ds.tongDong} dòng)</span>}
         </p>
-        <table className={dang ? 'xep dang-tai' : 'xep'}>
-          <thead>
-            <tr><th>Ngày</th><th>Hành khách</th><th>Code</th><th>Chặng</th><th>Ngày đi</th><th>Công ty</th><th className="p">Giá bán</th><th>Loại</th><th>Người ghi</th><th>Thao tác</th></tr>
-          </thead>
-          <tbody>
+        <Table className={dang ? 'xep dang-tai' : 'xep'}>
+          <TableHeader>
+            <TableRow><TableHead>Ngày</TableHead><TableHead>Hành khách</TableHead><TableHead>Code</TableHead><TableHead>Chặng</TableHead><TableHead>Ngày đi</TableHead><TableHead>Công ty</TableHead><TableHead className="p">Giá bán</TableHead><TableHead>Loại</TableHead><TableHead>Người ghi</TableHead><TableHead>Thao tác</TableHead></TableRow>
+          </TableHeader>
+          <TableBody>
             {cham ? <XuongDong cot={10} dong={Math.min(8, Math.max(3, ds.ve.length))} /> : ds.ve.map((v, i) => (
               <DongVe key={v.id} v={v} dauNgay={nhieuNgay && v.ngay_xuat !== ds.ve[i - 1]?.ngay_xuat} sua={tu => datSua({ id: v.id, tu })} tach={() => datTach(v)} />
             ))}
             {!cham && !ds.ve.length && (
-              <tr><td colSpan={10} className="ghi">
+              <TableRow><TableCell colSpan={10} className="ghi">
                 {!p.ngay.length ? 'Chưa có vé nào. Ghi vé đầu tiên ở trên.' : p.tatCaNgay || loc.cong_ty || loc.loc ? 'Không có vé khớp bộ lọc.' : 'Ngày này chưa note vé nào.'}
-              </td></tr>
+              </TableCell></TableRow>
             )}
-          </tbody>
-        </table>
-        {ds.ve.length < ds.tongDong && <button style={{ marginTop: 14 }} disabled={dang} aria-busy={dang} onClick={() => dat({ so: String(loc.so + 100) })}>Xem thêm</button>}
-      </section>
+          </TableBody>
+        </Table>
+        {ds.ve.length < ds.tongDong && <Button variant="outline" style={{ marginTop: 14 }} disabled={dang} aria-busy={dang} onClick={() => dat({ so: String(loc.so + 100) })}>Xem thêm</Button>}
+      </Card>
 
       {sua && <SuaVe key={sua.id} {...sua} goiY={p.goiY} dong={() => datSua(null)} />}
       {tach && (
@@ -159,28 +164,28 @@ export function ManVe(p: P) {
 function DongVe({ v, dauNgay, sua, tach }: { v: VeHien; dauNgay: boolean; sua: (tu: Element) => void; tach: () => void }) {
   return (
     <>
-      {dauNgay && <tr className="dong-ngay"><td colSpan={10}>Ngày {ngayVN(v.ngay_xuat)}</td></tr>}
-      <tr>
-        <td data-l="Ngày">{ngayVN(v.ngay_xuat)}</td>
-        <td data-l="Hành khách" className="nhieu-dong">{v.hanh_khach}</td>
-        <td data-l="Code"><b>{v.code}</b><span className="phu">{v.hang}</span></td>
-        <td data-l="Chặng">{v.chang}</td>
-        <td data-l="Ngày đi">{ngayVN(v.ngay_di)}</td>
-        <td data-l="Công ty">{v.cong_ty}<span className="phu">{[v.phong, v.tau].filter(Boolean).join(', ')}</span></td>
-        <td data-l="Giá bán" className="p">{v.gia_ban == null ? <span className="ghi">Chưa có</span> : tien(v.gia_ban)}</td>
-        <td data-l="Loại">
+      {dauNgay && <TableRow className="dong-ngay"><TableCell colSpan={10}>Ngày {ngayVN(v.ngay_xuat)}</TableCell></TableRow>}
+      <TableRow>
+        <TableCell data-l="Ngày">{ngayVN(v.ngay_xuat)}</TableCell>
+        <TableCell data-l="Hành khách" className="nhieu-dong">{v.hanh_khach}</TableCell>
+        <TableCell data-l="Code"><b>{v.code}</b><span className="phu">{v.hang}</span></TableCell>
+        <TableCell data-l="Chặng">{v.chang}</TableCell>
+        <TableCell data-l="Ngày đi">{ngayVN(v.ngay_di)}</TableCell>
+        <TableCell data-l="Công ty">{v.cong_ty}<span className="phu">{[v.phong, v.tau].filter(Boolean).join(', ')}</span></TableCell>
+        <TableCell data-l="Giá bán" className="p">{v.gia_ban == null ? <span className="ghi">Chưa có</span> : tien(v.gia_ban)}</TableCell>
+        <TableCell data-l="Loại">
           <span className="dam">{v.loai}</span>
           {v.tre && <span className="phu bao">Note trễ</span>}
           <TrangThai v={v} />
-        </td>
-        <td data-l="Người ghi">{v.nguoi}</td>
-        <td data-l="Thao tác">
+        </TableCell>
+        <TableCell data-l="Người ghi">{v.nguoi}</TableCell>
+        <TableCell data-l="Thao tác">
           <div className="hang">
-            <button className="nho" onClick={e => sua(e.currentTarget)}>Sửa</button>
-            {v.hanh_khach.includes('\n') && <button className="nho" onClick={tach}>Tách khách</button>}
+            <Button variant="outline" size="sm" onClick={e => sua(e.currentTarget)}>Sửa</Button>
+            {v.hanh_khach.includes('\n') && <Button variant="outline" size="sm" onClick={tach}>Tách khách</Button>}
           </div>
-        </td>
-      </tr>
+        </TableCell>
+      </TableRow>
     </>
   )
 }

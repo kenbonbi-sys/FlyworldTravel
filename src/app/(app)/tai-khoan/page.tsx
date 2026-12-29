@@ -13,7 +13,7 @@ export default async function Page() {
     <>
       <section className="tieu-de">
         <h1>Quản lí Nhân sự</h1>
-        <div className="the-so"><b>{dangDung}</b><span>tài khoản đang dùng được</span></div>
+        <div className="the-so khoi-sang"><b>{dangDung}</b><span>tài khoản đang dùng được</span></div>
       </section>
       <QuanLyTaiKhoan toi={u.id} ds={ds} />
     </>

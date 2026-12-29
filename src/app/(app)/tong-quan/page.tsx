@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { BieuDoThang } from '@/components/bieu-do-thang'
+import { Card } from '@/components/ui/card'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ChiPhiCongTy, ChonThang, CongNoCongTy } from '@/components/tong-quan'
 import { XuongTongQuan } from '@/components/xuong'
 import { homNay, laKy, tenKy, tien } from '@/lib/co-ban'
@@ -47,55 +49,55 @@ async function NoiDung({ ky, kyNay }: { ky: string; kyNay: string }) {
     <>
       <section className="tieu-de">
         <h1>Tổng quan {tenKy(ky)}</h1>
-        <div className="chi-so">{chiSo.map(([so, nhan]) => <div key={nhan}><b>{tien(so)}</b><span>{nhan}</span></div>)}</div>
+        <Card className="chi-so">{chiSo.map(([so, nhan]) => <div key={nhan}><b>{tien(so)}</b><span>{nhan}</span></div>)}</Card>
       </section>
 
-      <section className="dai">
+      <Card className="dai">
         <div className="loc" style={{ marginTop: 0 }}><ChonThang ky={ky} cacKy={cacKy} /></div>
         {canh.length > 0 && <p className="bao">{canh.join(' ')}</p>}
         <h2 style={{ marginTop: 20 }}>Doanh thu, chi phí và lãi 6 tháng</h2>
         <BieuDoThang thang={thang} />
-        <table className="xep" style={{ marginTop: 20 }}>
-          <thead><tr><th>Tháng</th><th className="p">Doanh thu</th><th className="p">Giá vốn vé</th><th className="p">Lãi gộp</th><th className="p">Chi phí công ty</th><th className="p">Lãi sau chi phí</th></tr></thead>
-          <tbody>
+        <Table className="xep" style={{ marginTop: 20 }}>
+          <TableHeader><TableRow><TableHead>Tháng</TableHead><TableHead className="p">Doanh thu</TableHead><TableHead className="p">Giá vốn vé</TableHead><TableHead className="p">Lãi gộp</TableHead><TableHead className="p">Chi phí công ty</TableHead><TableHead className="p">Lãi sau chi phí</TableHead></TableRow></TableHeader>
+          <TableBody>
             {[...thang].reverse().map(x => (
-              <tr key={x.ky}>
-                <td data-l="Tháng"><b>{tenKy(x.ky)}</b></td>
-                <td data-l="Doanh thu" className="p">{tien(x.doanh_thu)}</td>
-                <td data-l="Giá vốn vé" className="p">{tien(x.gia_von)}</td>
-                <td data-l="Lãi gộp" className="p">{tien(x.lai_gop)}</td>
-                <td data-l="Chi phí" className="p">{tien(x.chi_phi)}</td>
-                <td data-l="Lãi" className={x.lai < 0 ? 'p bao' : 'p dam'}>{tien(x.lai)}</td>
-              </tr>
+              <TableRow key={x.ky}>
+                <TableCell data-l="Tháng"><b>{tenKy(x.ky)}</b></TableCell>
+                <TableCell data-l="Doanh thu" className="p">{tien(x.doanh_thu)}</TableCell>
+                <TableCell data-l="Giá vốn vé" className="p">{tien(x.gia_von)}</TableCell>
+                <TableCell data-l="Lãi gộp" className="p">{tien(x.lai_gop)}</TableCell>
+                <TableCell data-l="Chi phí" className="p">{tien(x.chi_phi)}</TableCell>
+                <TableCell data-l="Lãi" className={x.lai < 0 ? 'p bao' : 'p dam'}>{tien(x.lai)}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
         <p className="ghi" style={{ marginTop: 10 }}>Lãi gộp = giá bán - phải trả BGT, HNH, NCC khác, chỉ tính vé đã đủ giá. {ngoai.join(' ')}</p>
-      </section>
+      </Card>
 
       <CongNoCongTy ky={ky} ds={congTy} thu={[...thu]} homNay={homNay()} />
 
-      <section className="dai">
+      <Card className="dai">
         <h2>Vé theo nhân viên, tháng {tenKy(ky)}</h2>
-        <table className="xep" style={{ marginTop: 12, maxWidth: 760 }}>
-          <thead><tr><th>Nhân viên</th><th className="p">Quốc tế</th><th className="p">Nội địa</th><th className="p">Tổng vé</th><th className="p">Đổi, hoàn, khác</th><th className="p">Note trễ</th></tr></thead>
-          <tbody>
+        <Table className="xep" style={{ marginTop: 12, maxWidth: 760 }}>
+          <TableHeader><TableRow><TableHead>Nhân viên</TableHead><TableHead className="p">Quốc tế</TableHead><TableHead className="p">Nội địa</TableHead><TableHead className="p">Tổng vé</TableHead><TableHead className="p">Đổi, hoàn, khác</TableHead><TableHead className="p">Note trễ</TableHead></TableRow></TableHeader>
+          <TableBody>
             {nv.map(x => (
-              <tr key={x.ten}>
-                <td data-l="Nhân viên"><b>{x.ten}</b></td><td data-l="Quốc tế" className="p">{x.qt}</td><td data-l="Nội địa" className="p">{x.qn}</td>
-                <td data-l="Tổng vé" className="p"><b>{x.qt + x.qn}</b></td><td data-l="Khác" className="p">{x.khac || ''}</td><td data-l="Note trễ" className={x.tre ? 'p bao' : 'p'}>{x.tre || ''}</td>
-              </tr>
+              <TableRow key={x.ten}>
+                <TableCell data-l="Nhân viên"><b>{x.ten}</b></TableCell><TableCell data-l="Quốc tế" className="p">{x.qt}</TableCell><TableCell data-l="Nội địa" className="p">{x.qn}</TableCell>
+                <TableCell data-l="Tổng vé" className="p"><b>{x.qt + x.qn}</b></TableCell><TableCell data-l="Khác" className="p">{x.khac || ''}</TableCell><TableCell data-l="Note trễ" className={x.tre ? 'p bao' : 'p'}>{x.tre || ''}</TableCell>
+              </TableRow>
             ))}
             {nv.length > 1 && (
-              <tr className="dong-tong">
-                <td data-l="">Tổng</td><td data-l="Quốc tế" className="p">{tongNv(x => x.qt)}</td><td data-l="Nội địa" className="p">{tongNv(x => x.qn)}</td>
-                <td data-l="Tổng vé" className="p">{tongNv(x => x.qt + x.qn)}</td><td data-l="Khác" className="p">{tongNv(x => x.khac) || ''}</td><td data-l="Note trễ" className="p">{tongNv(x => x.tre) || ''}</td>
-              </tr>
+              <TableRow className="dong-tong">
+                <TableCell data-l="">Tổng</TableCell><TableCell data-l="Quốc tế" className="p">{tongNv(x => x.qt)}</TableCell><TableCell data-l="Nội địa" className="p">{tongNv(x => x.qn)}</TableCell>
+                <TableCell data-l="Tổng vé" className="p">{tongNv(x => x.qt + x.qn)}</TableCell><TableCell data-l="Khác" className="p">{tongNv(x => x.khac) || ''}</TableCell><TableCell data-l="Note trễ" className="p">{tongNv(x => x.tre) || ''}</TableCell>
+              </TableRow>
             )}
-            {!nv.length && <tr><td colSpan={6} className="ghi">Chưa có vé trong tháng này.</td></tr>}
-          </tbody>
-        </table>
-      </section>
+            {!nv.length && <TableRow><TableCell colSpan={6} className="ghi">Chưa có vé trong tháng này.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
 
       <ChiPhiCongTy ds={[...chiPhi]} ngayMoi={ky === kyNay ? homNay() : `${ky}-01`} />
     </>

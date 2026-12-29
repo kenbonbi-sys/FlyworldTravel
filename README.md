@@ -35,6 +35,8 @@ npm run du-lieu-mau
 npm run dev
 ```
 
+Nếu `.env.local` đã trỏ vào Supabase thì dùng `npm run xem-thu` thay cho `npm run dev`: app chỉ thấy database mẫu trên máy, bấm thử thoải mái.
+
 Mở http://localhost:3000. Tài khoản xem thử ghi ở đầu file `scripts/du-lieu-mau.ts`. Script này chỉ chạy với database trên máy, không đổ được vào Supabase.
 
 Chạy test: `npm test` (cần `npm run db:local` đang mở, không có thì bỏ qua phần test database).

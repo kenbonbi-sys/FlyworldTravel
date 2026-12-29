@@ -3,6 +3,9 @@
 // Phần xổ ra dùng popover nên luôn nằm trên cùng, không bị hộp thoại hay bảng cắt mất.
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { boDau, congNgay, congThang, docNgay, homNay, ngayVN } from '@/lib/co-ban'
 import { rung } from './chuyen-dong'
 
@@ -115,9 +118,9 @@ export function OChon(p: KhungO & { gt: string; ds: readonly Muc[]; doi: (v: str
   }
   return (
     <div className={['o', p.lop].filter(Boolean).join(' ')} style={p.style} data-o={p.o} onBlur={e => raNgoai(e) && datMo(false)}>
-      {p.nhan && <label id={`${id}-n`} htmlFor={id}>{p.nhan}</label>}
+      {p.nhan && <Label id={`${id}-n`} htmlFor={id}>{p.nhan}</Label>}
       <button
-        ref={neo} id={id} type="button" role="combobox" className={p.nho ? 'o-nut nho' : 'o-nut'} disabled={p.tat}
+        ref={neo} id={id} type="button" role="combobox" className={p.nho ? buttonVariants({ variant: 'outline', size: 'sm', className: 'o-nut nho' }) : 'o-nut o-nhap min-h-10 rounded-lg px-3 py-1.5 text-base md:text-[15px] pointer-coarse:min-h-11'} disabled={p.tat}
         aria-haspopup="listbox" aria-expanded={mo} aria-controls={`${id}-l`} aria-activedescendant={mo ? `${id}-l-${tro}` : undefined}
         aria-labelledby={p.nhan ? `${id}-n` : undefined} aria-label={p.aria} onClick={() => (mo ? datMo(false) : bat())} onKeyDown={phim}
       >
@@ -151,8 +154,8 @@ export function OGoiY(p: KhungO & { gt: string; ds: readonly string[]; doi: (v: 
   }
   return (
     <div className={['o', p.lop].filter(Boolean).join(' ')} style={p.style} data-o={p.o} onBlur={e => { if (raNgoai(e)) datMo(false) }}>
-      {p.nhan && <label htmlFor={id}>{p.nhan}</label>}
-      <input
+      {p.nhan && <Label htmlFor={id}>{p.nhan}</Label>}
+      <Input
         ref={neo} id={id} role="combobox" autoComplete="off" value={p.gt} aria-label={p.aria}
         aria-autocomplete="list" aria-expanded={hien} aria-controls={`${id}-l`} aria-activedescendant={hien && tro >= 0 ? `${id}-l-${tro}` : undefined}
         onChange={e => { p.doi(e.target.value); datLoc(!!e.target.value); datTro(-1); datMo(true) }}
@@ -260,17 +263,17 @@ export function ONgay(p: KhungO & { gt: string; doi: (iso: string) => void; roi?
       if (e.relatedTarget) datMo(false)
       datLuotRoi(x => x + 1)
     }}>
-      {p.nhan && <label htmlFor={id}>{p.nhan}</label>}
+      {p.nhan && <Label htmlFor={id}>{p.nhan}</Label>}
       <div className="o-ngay" ref={neo}>
-        <input
+        <Input
           ref={o} id={id} autoComplete="off" placeholder="dd/mm/yyyy" maxLength={10} required={p.batBuoc} aria-label={p.aria} aria-haspopup="dialog" aria-expanded={mo}
           value={chu ?? ngayVN(p.gt)} onChange={e => goChu(e.target.value)} onKeyDown={phimO} onBlur={chot} onClick={() => { if (!mo) bat() }}
           // Trên điện thoại thì hiện lịch, không bật bàn phím che mất lịch
           onPointerDown={e => { e.currentTarget.inputMode = e.pointerType === 'touch' ? 'none' : 'numeric' }}
         />
-        <button type="button" tabIndex={-1} aria-label="Mở lịch" onMouseDown={e => e.preventDefault()} onClick={() => { if (mo) return datMo(false); o.current?.focus(); bat() }}>
+        <Button variant="ghost" size="icon" type="button" tabIndex={-1} aria-label="Mở lịch" onMouseDown={e => e.preventDefault()} onClick={() => { if (mo) return datMo(false); o.current?.focus(); bat() }}>
           <CalendarDays size={18} aria-hidden="true" />
-        </button>
+        </Button>
       </div>
       {p.ten && <input type="hidden" name={p.ten} value={p.gt} />}
       <div ref={xo} popover="manual" className="xo-ra lich" role="dialog" aria-label={`Lịch ${p.nhan ?? p.aria ?? ''}`} onMouseDown={e => e.preventDefault()} onKeyDown={phimLich}>
