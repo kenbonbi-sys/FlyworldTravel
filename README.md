@@ -113,7 +113,7 @@ Mỗi đêm khoảng 1:30 web tự chép cả database ra một file, cất tron
 
 ### Kiểm tra tự động
 
-`.github/workflows/kiem-tra.yml` chạy kiểm kiểu, test và build mỗi lần push.
+`.github/workflows/kiem-tra.yml` chạy test, build và kiểm kiểu mỗi lần push. Vercel dựng bản mới xong thì đợi kiểm tra này đạt mới đưa lên web, không đạt thì web giữ nguyên bản cũ. Cần lên gấp thì vào bản đó trên Vercel, bấm **Force Promote**. Bật tắt ở Settings, Build and Deployment, Deployment Checks.
 
 ## Quy định nghiệp vụ đang áp dụng
 
