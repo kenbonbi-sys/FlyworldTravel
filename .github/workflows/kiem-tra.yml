@@ -26,12 +26,13 @@ jobs:
       # Có biến này thì thiếu database là hỏng luôn, không lặng lẽ bỏ qua phần test database
       BAT_BUOC_DB: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
       - run: npm test
+      # Build trước, vì kiểm kiểu cần file next-env.d.ts do Next sinh ra lúc build
       - run: npm run build
+      - run: npm run typecheck

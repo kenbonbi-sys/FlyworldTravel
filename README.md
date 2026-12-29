@@ -98,7 +98,7 @@ Bot miễn phí nhắn được tối đa 50 người, 3.000 tin mỗi tháng, m
 Mỗi đêm khoảng 1:30 web tự chép cả database ra một file, cất trong kho file riêng của Vercel, tách khỏi Supabase. Giữ 35 ngày gần nhất và ngày đầu mỗi tháng. File ghi xong được đọc lại để chắc là mở ra được. Hỏng, hoặc quá hai ngày chưa có bản mới, thì Zalo báo cho super admin.
 
 - Lấy một bản về máy ngay lúc này: `npm run sao-luu`.
-- Xem và tải bản trong kho: `npx vercel blob list --prefix sao-luu/` rồi `npx vercel blob get sao-luu/2026-12-30.json.gz --access private`.
+- Tải bản trong kho: vào Vercel, project flyworld-travel, tab Storage, mở kho `flyworld-sao-luu`, vào thư mục `sao-luu`, tải file của ngày cần lấy.
 - Khôi phục: tạo một project Supabase mới, đặt chuỗi kết nối của nó vào `KHOI_PHUC_VAO`, chạy `npm run khoi-phuc -- <file>`. Lệnh chỉ ghi vào database trống. Mọi người đăng nhập lại bằng mật khẩu cũ.
 - Lịch chạy khai ở `vercel.json`. Chạy ngay: `npx vercel schedules invoke sao-luu`.
 
