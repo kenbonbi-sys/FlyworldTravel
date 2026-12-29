@@ -2,7 +2,6 @@
 import { ArrowUp, Eraser, Save } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -176,7 +175,7 @@ export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenT
   }
 
   return (
-    <Card className="dai">
+    <section className="dai">
       <h2>Note vé mới</h2>
       <div className="khoi">
         <Label htmlFor="dan-note">Dán note</Label>
@@ -254,7 +253,7 @@ export function NoteVe({ goiY, tenToi, moiVao, moVe, daLuu }: { goiY: GoiY; tenT
           }
         }} />
       )}
-    </Card>
+    </section>
   )
 }
 

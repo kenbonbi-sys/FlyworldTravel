@@ -59,45 +59,48 @@ const TheSo = () => <div className="the-so khoi-sang" aria-hidden="true"><Xuong 
 
 export const XuongVe = () => (
   <Khung ten="Báo cáo xuất vé" the={<TheSo />}>
-    <Card className="dai">
+    <section className="dai">
       <Xuong w={160} h={28} />
       <div className="khoi"><Xuong w={70} h={12} /><div style={{ height: 8 }} /><Xuong h={130} /><div style={{ height: 10 }} /><Xuong w={106} h={44} /></div>
       <XuongForm />
-    </Card>
-    <Card className="dai"><Xuong w={150} h={28} /><XuongLoc o={4} /><XuongBang cot={8} dong={5} /></Card>
+    </section>
+    <section className="dai"><Xuong w={150} h={28} /><XuongLoc o={4} /><XuongBang cot={8} dong={5} /></section>
   </Khung>
 )
 export const XuongCongNo = () => (
   <Khung ten="Bảng công nợ">
-    <Card className="dai">
+    <section className="dai">
       <div className="hang" style={{ justifyContent: 'space-between' }}><Xuong w={240} h={28} /><Xuong w={140} h={44} /></div>
       <div className="khoi"><Xuong w={280} h={44} /><XuongODem /></div>
-    </Card>
-    <Card className="dai"><Xuong w={190} h={28} /><XuongLoc o={3} /><XuongBang cot={10} dong={10} /></Card>
+    </section>
+    <section className="dai"><Xuong w={190} h={28} /><XuongLoc o={3} /><XuongBang cot={10} dong={10} /></section>
   </Khung>
 )
-export const XuongTongQuan = ({ ten = 'Tổng quan' }: { ten?: string }) => (
-  <Khung ten={ten} the={
-    <Card className="chi-so" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <div key={i}><Xuong w={150} h={30} /><div style={{ height: 8 }} /><Xuong w={110} h={13} /></div>)}</Card>
-  }>
-    <Card className="dai">
-      <div style={{ maxWidth: 220 }}><XuongO /></div>
-      <div style={{ height: 24 }} />
-      <Xuong w={320} h={28} />
-      <div className="bieu-do"><Xuong h={220} /><Xuong h={220} /></div>
-      <XuongBang cot={6} dong={6} />
-    </Card>
-    <Card className="dai"><Xuong w={300} h={28} /><XuongBang cot={8} dong={5} /></Card>
+const XuongThe = ({ cao, lop }: { cao: number; lop?: string }) => <Card className={lop}><Xuong w="55%" h={18} /><Xuong h={cao} /></Card>
+export const XuongTongQuan = () => (
+  <Khung ten="Tổng quan" the={<Xuong w={130} h={32} />}>
+    <div className="bang-tin">
+      <div className="hang-so">{Array.from({ length: 4 }, (_, i) => <XuongThe key={i} cao={44} />)}</div>
+      <div className="hang-doi"><XuongThe cao={220} /><XuongThe cao={220} /></div>
+      <div className="hang-ba"><XuongThe cao={250} /><XuongThe cao={250} lop="giua" /><XuongThe cao={250} /></div>
+    </div>
+    <section className="dai"><Xuong w={300} h={22} /><XuongBang cot={8} dong={5} /></section>
   </Khung>
 )
 export const XuongTaiKhoan = () => (
-  <Khung ten="Quản lí Nhân sự" the={<TheSo />}>
-    <Card className="dai"><Xuong w={160} h={28} /><XuongLoc o={3} /></Card>
-    <Card className="dai">
+  <Khung ten="Quản lí Nhân sự">
+    <section className="dai"><Xuong w={160} h={28} /><XuongLoc o={3} /></section>
+    <section className="dai">
       <Xuong w={190} h={28} />
-      <div className="ds-tk">{Array.from({ length: 4 }, (_, i) => (
-        <div key={i}><Xuong w={120} h={20} /><Xuong w={80} /><Xuong w={170} h={13} /><Xuong w={200} h={13} /><div style={{ height: 6 }} /><Xuong h={36} /></div>
-      ))}</div>
-    </Card>
+      <Table className="bang-nguoi">
+        <TableHeader><TableRow>{Array.from({ length: 5 }, (_, j) => <TableHead key={j}><button disabled><Xuong w={j < 4 ? 90 : 0} h={12} /></button></TableHead>)}</TableRow></TableHeader>
+        <TableBody>{Array.from({ length: 4 }, (_, i) => (
+          <TableRow key={i}>
+            <TableCell><div className="nguoi"><Xuong w={40} h={40} /><div><Xuong w={110} /><div style={{ height: 6 }} /><Xuong w={70} h={12} /></div></div></TableCell>
+            <TableCell><Xuong w={90} /></TableCell><TableCell><Xuong w={80} /></TableCell><TableCell><Xuong w={40} /></TableCell><TableCell />
+          </TableRow>
+        ))}</TableBody>
+      </Table>
+    </section>
   </Khung>
 )

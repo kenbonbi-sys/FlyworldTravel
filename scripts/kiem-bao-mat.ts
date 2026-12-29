@@ -236,8 +236,9 @@ if (!WEB) {
     suaVe: [mau.id, veMau, 'chu'], xoaVe: [[mau.id]], khoiPhucVe: [mau.id], tachKhach: [mau.id], duyetKhac: [mau.id], suaO: [mau.id, 'gia_ban', '1'], napFile: [null],
     thuTien: [{ congTy: 'X', ky: '2026-12', ngay: '2026-12-01', soTien: '1000', ghiChu: '' }], xoaThu: [1], luuChiPhi: [null, { ngay: '2026-12-01', loai: 'Khác', noiDung: 'x', soTien: '1000' }], xoaChiPhi: [1],
     taoTaiKhoan: ['Kẻ xấu', 'kexau', 'super_admin'], datLaiMatKhau: [nguoi.minh], doiVaiTro: [nguoi.lan, 'super_admin'], khoaMo: [nguoi.minh, true],
+    xemZalo: [], taoMaZalo: [], guiThuZalo: [], ngatZalo: [],
   }
-  const QUAN_LY = ['duyetKhac', 'suaO', 'napFile', 'thuTien', 'xoaThu', 'luuChiPhi', 'xoaChiPhi']
+  const QUAN_LY = ['duyetKhac', 'suaO', 'napFile', 'thuTien', 'xoaThu', 'luuChiPhi', 'xoaChiPhi', 'xemZalo', 'taoMaZalo', 'guiThuZalo', 'ngatZalo']
   const SUPER = ['taoTaiKhoan', 'datLaiMatKhau', 'doiVaiTro', 'khoaMo']
   const thuHam = async (ds: string[], h: H, cau: RegExp) => {
     const truoc = await dem()
@@ -262,8 +263,13 @@ if (!WEB) {
         const t = await (await goi(p, { ...h, ...phien(ma.lan) })).text()
         if (/phai_tra|doanh_thu|con_no|dang_nhap_cuoi/.test(t)) return `${p} lộ dữ liệu`
       }
-    const r = await goi('/cong-no/excel', { ...MO_TRANG, ...phien(ma.lan) })
-    return r.status === 403 || `Excel trả mã ${r.status}`
+    for (const p of ['/cong-no/excel', '/thong-bao']) {
+      const r = await goi(p, { ...MO_TRANG, ...phien(ma.lan) })
+      if (r.status !== 403) return `${p} trả mã ${r.status}`
+    }
+    const r = await goi('/thong-bao', { ...TRINH_DUYET, origin: GOC, ...phien(ma.lan) }, { method: 'POST', body: JSON.stringify({ id: mau.id, het: true }) })
+    if (r.status !== 403) return `đánh dấu thông báo trả mã ${r.status}`
+    return true
   })
   await thu('2.2', `Nhân viên gọi thẳng ${QUAN_LY.length + SUPER.length} hàm của quản lý và super admin`, 'Nặng', () => thuHam([...QUAN_LY, ...SUPER], phien(ma.lan), /không có quyền/))
   await thu('2.3', 'Quản lý tự nâng quyền, tạo hay khóa tài khoản', 'Nặng', () => thuHam(SUPER, phien(ma.linh), /không có quyền/))

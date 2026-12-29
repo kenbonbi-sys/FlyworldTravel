@@ -3,7 +3,6 @@ import { ChevronLeft, ChevronRight, Upload } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { homNay, ngayVN, tenKy, tien } from '@/lib/co-ban'
 import { tenKhachBangKe } from '@/lib/doi-chieu'
@@ -54,7 +53,7 @@ export function DoiChieuBgt(p: {
   }
 
   return (
-    <Card className="dai">
+    <section className="dai">
       <div className="hang">
         <h2>Đối chiếu với BGT</h2>
         <Button asChild>
@@ -170,6 +169,6 @@ export function DoiChieuBgt(p: {
         </XacNhan>
       )}
       {sua && <SuaVe key={sua.id} {...sua} goiY={p.goiY} dong={() => datSua(null)} />}
-    </Card>
+    </section>
   )
 }

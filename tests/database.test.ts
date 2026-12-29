@@ -1,7 +1,7 @@
 // Chạy trên Postgres thật (npm run db:local), trong database riêng flyworld_test nên không đụng dữ liệu đang dùng
 import { readFileSync, readdirSync } from 'node:fs'
 import postgres from 'postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { fileBangKe, type DongMau } from '../scripts/bang-ke-mau'
 import { congNgay, homNay, type VeNhap } from '@/lib/co-ban'
 
@@ -29,6 +29,7 @@ describe.skipIf(!coDb)('ghi vé, nạp bảng kê, báo cáo', async () => {
   const bc = await import('@/server/bao-cao')
   const tk = await import('@/server/tai-khoan')
   const so = await import('@/server/so-cong-no')
+  const { docThongBao, dsThongBao } = await import('@/server/thong-bao')
   const { docSoCongNo } = await import('@/lib/so-cong-no')
   const { fileCongNo } = await import('@/server/excel')
   const chuDb = postgres(TEST, { max: 1, onnotice: () => {} })
@@ -195,6 +196,139 @@ describe.skipIf(!coDb)('ghi vé, nạp bảng kê, báo cáo', async () => {
     await expect(tk.kiemTraDangNhap('han', m.mk, '2.2.2.2')).rejects.toThrow('Đợi 15 phút')
     // Người khác dò không khóa được người dùng thật ở máy khác
     expect(await tk.kiemTraDangNhap('han', m.mk, '1.1.1.1')).toBe(id)
+  })
+
+  it('chuông: nhân viên tạo vé thì quản lý và super admin đều thấy, mỗi người tự nhớ đã đọc tin nào, nhân viên luôn trống', async () => {
+    const docHet = async (u: U) => docThongBao(u, (await dsThongBao(u))[0].id, true)
+    const giu = { loai: 'Giữ chỗ', so_ve: '', ngay_xuat: homNay() } as const
+    const tao = async (...n: VeNhap[]) => {
+      const r = await veS.themVe(nv, n.map(o => nhap({ ...giu, ...o })), { cach: 'thuong' })
+      if (!('xong' in r)) throw new Error(JSON.stringify(r))
+      return r.ids
+    }
+    const chuaDoc = async (u: U) => (await dsThongBao(u)).filter(t => t.moi).map(t => t.code.join())
+    await docHet(chu)
+    await docHet(ql)
+    expect(await chuaDoc(chu)).toEqual([])
+    const cu = (await dsThongBao(chu)).length
+
+    const ids = await tao({ code: 'CHUON1' }, { code: 'CHUON2', cong_ty: 'SAO MAI' })
+    ids.push(...(await tao({ code: 'CHUON4' })))
+    // Vé quản lý tự tạo thì không báo
+    await luu(ql, nhap({ ...giu, code: 'CHUON3' }))
+    for (const u of [chu, ql]) {
+      const l = await dsThongBao(u)
+      expect(l).toHaveLength(cu + 2)
+      expect(l[1]).toMatchObject({ nguoi: 'Lan', moi: true, code: ['CHUON1', 'CHUON2'], loai: 'Giữ chỗ', cong_ty: 'AN PHÁT, SAO MAI', chang: 'SGN-HAN', ngay: homNay() })
+      expect(Math.abs(Date.now() - l[1].luc)).toBeLessThan(60_000)
+      expect(await chuaDoc(u)).toEqual(['CHUON4', 'CHUON1,CHUON2'])
+    }
+
+    // Đọc một tin thì chỉ tin đó hết mới, bấm lại lần nữa không lỗi, người kia vẫn còn nguyên
+    const tin = (await dsThongBao(chu))[0]
+    await docThongBao(chu, tin.id)
+    await docThongBao(chu, tin.id)
+    expect(await chuaDoc(chu)).toEqual(['CHUON1,CHUON2'])
+    // Xem thêm: chỉ các tin cũ hơn tin đang đứng cuối
+    expect((await dsThongBao(chu, tin.id)).map(t => t.id)).toEqual((await dsThongBao(chu)).slice(1).map(t => t.id))
+    expect(await chuaDoc(ql)).toEqual(['CHUON4', 'CHUON1,CHUON2'])
+    // Đọc hết chỉ tính tới tin mới nhất đang thấy. Tin tới sau đó vẫn là chưa đọc, và đọc hết theo tin cũ không kéo lùi lại
+    ids.push(...(await tao({ code: 'CHUON5' })))
+    await docThongBao(chu, tin.id, true)
+    expect(await chuaDoc(chu)).toEqual(['CHUON5'])
+    expect((await db()`select count(*) as n from tb_da_doc where nguoi_dung_id = ${chu.id}`)[0].n).toBe(0)
+    await docHet(chu)
+    await docThongBao(chu, tin.id, true)
+    expect(await chuaDoc(chu)).toEqual([])
+
+    expect(await dsThongBao(nv)).toEqual([])
+    await docThongBao(nv, tin.id)
+    expect((await db()`select count(*) as n from tb_da_doc where nguoi_dung_id = ${nv.id}`)[0].n).toBe(0)
+
+    // Quản lý đổi vé giữ chỗ thành đã xuất thì không tính là nhân viên vừa tạo. Vé xóa thì tin cũng mất
+    await chuDb`update ve set loai = 'Đã xuất', note_luc = now() + interval '1 second', sua_luc = now() + interval '1 second', sua_boi = ${ql.id} where id = ${ids[0]}`
+    expect(await chuaDoc(ql)).toEqual(['CHUON5', 'CHUON4', 'CHUON2'])
+    await veS.xoaVe(chu, ids)
+    expect(await dsThongBao(chu)).toHaveLength(cu)
+  })
+
+  it('Zalo: nhắn đúng mã thì nối, nhân viên tạo vé thì chỉ quản lý và super admin còn dùng được tài khoản mới nhận tin', async () => {
+    const zl = await import('@/server/zalo')
+    const gui: { chat_id: string; text: string }[] = []
+    let hop: object[] = []
+    vi.stubEnv('ZALO_BOT_TOKEN', '123456789:ma-thu')
+    vi.stubGlobal('fetch', async (u: string, o: { body: string }) => {
+      expect(u).toContain('/bot123456789:ma-thu/')
+      if (u.endsWith('/getUpdates')) return Response.json(hop.length ? { ok: true, result: hop.shift() } : { ok: false, error_code: 408, description: 'Request timeout' })
+      const than = JSON.parse(o.body)
+      if (than.chat_id === 'hong') throw new Error(`fetch failed ${u}`)
+      gui.push(than)
+      return Response.json({ ok: true, result: { message_id: '1' } })
+    })
+    const nhan = (chat: string, text: string, o: object = {}) => ({ event_name: 'message.text.received', message: { text, from: { display_name: `Zalo ${chat}`, is_bot: false }, chat: { id: chat, chat_type: 'PRIVATE' }, ...o } })
+    const loi = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      expect(await zl.xemZalo(chu)).toEqual({ noi: false, ten: '', ma: null })
+      const { ma } = await zl.taoMaZalo(chu)
+      const maQl = (await zl.taoMaZalo(ql)).ma!
+      expect(ma).toMatch(/^[A-HJ-NP-Z2-9]{6}$/)
+      // Không ai nhắn, nhắn bừa, nhắn trong nhóm thì không nối
+      hop = [nhan('la', 'xin chao ABC234'), nhan('nhom', ma!, { chat: { id: 'nhom', chat_type: 'GROUP' } })]
+      for (let i = 0; i < 3; i++) await zl.nhanMaZalo()
+      expect((await zl.xemZalo(chu)).noi).toBe(false)
+      // Gõ chữ thường, kèm chữ khác vẫn nhận. Mã dùng một lần
+      hop = [nhan('c-chu', `ma ${ma!.toLowerCase()} nha`), nhan('ke-trom', ma!)]
+      await zl.nhanMaZalo()
+      await zl.nhanMaZalo()
+      expect(await zl.xemZalo(chu)).toEqual({ noi: true, ten: 'Zalo c-chu', ma: null })
+      expect(gui).toHaveLength(1)
+      expect(gui[0]).toMatchObject({ chat_id: 'c-chu', text: expect.stringContaining('tài khoản Chủ') })
+      // Mã quá 10 phút thì hết dùng được
+      await chuDb`update zalo set ma_het = now() - interval '1 second' where nguoi_dung_id = ${ql.id}`
+      hop = [nhan('c-ql', maQl)]
+      await zl.nhanMaZalo()
+      expect((await zl.xemZalo(ql))).toMatchObject({ noi: false, ma: null })
+      hop = [nhan('c-ql', (await zl.taoMaZalo(ql)).ma!)]
+      await zl.nhanMaZalo()
+      await zl.guiThuZalo(ql)
+      await expect(zl.guiThuZalo(nv)).rejects.toThrow('chưa nối')
+
+      gui.length = 0
+      const giu = { loai: 'Giữ chỗ', so_ve: '', ngay_xuat: homNay() } as const
+      const r = await veS.themVe(nv, [nhap({ ...giu, code: 'ZALO12' })], { cach: 'thuong' })
+      if (!('xong' in r)) throw new Error(JSON.stringify(r))
+      await zl.nhanVeMoi(r.ids, 'https://web.example')
+      expect(gui.map(g => g.chat_id).sort()).toEqual(['c-chu', 'c-ql'])
+      expect(gui[0].text).toBe('Lan đã giữ chỗ ZALO12 cho AN PHÁT, chặng SGN-HAN.\nhttps://web.example/ve?ngay=tat-ca&q=ZALO12')
+      // Tin không mang tên khách và giá tiền ra ngoài
+      expect(gui[0].text).not.toMatch(/NGUYEN|5,000,000|5000000/)
+
+      // Vé quản lý tạo thì không nhắn. Người bị khóa hoặc xuống nhân viên thì thôi nhận. Zalo hỏng một người thì người kia vẫn nhận
+      gui.length = 0
+      await zl.nhanVeMoi(await luu(ql, nhap({ ...giu, code: 'ZALO13' })), '')
+      expect(gui).toHaveLength(0)
+      await chuDb`update zalo set chat_id = 'hong' where nguoi_dung_id = ${ql.id}`
+      await zl.nhanVeMoi(r.ids, '')
+      expect(gui.map(g => g.chat_id)).toEqual(['c-chu'])
+      expect(gui[0].text).not.toContain('http')
+      expect(JSON.stringify(loi.mock.calls)).not.toContain('ma-thu')
+      gui.length = 0
+      await chuDb`update nguoi_dung set khoa_luc = now() where id = ${chu.id}`
+      await chuDb`update nguoi_dung set vai_tro = 'nhan_vien' where id = ${ql.id}`
+      await chuDb`update zalo set chat_id = 'c-ql' where nguoi_dung_id = ${ql.id}`
+      await zl.nhanVeMoi(r.ids, '')
+      expect(gui).toHaveLength(0)
+      await zl.ngatZalo(chu)
+      expect((await zl.xemZalo(chu)).noi).toBe(false)
+      vi.stubEnv('ZALO_BOT_TOKEN', '')
+      expect(zl.coZalo()).toBe(false)
+    } finally {
+      await chuDb`update nguoi_dung set khoa_luc = null where id = ${chu.id}`
+      await chuDb`update nguoi_dung set vai_tro = 'quan_ly' where id = ${ql.id}`
+      loi.mockRestore()
+      vi.unstubAllGlobals()
+      vi.unstubAllEnvs()
+    }
   })
 
   it('khóa công khai của Supabase không đọc được bảng nào', async () => {

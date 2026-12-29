@@ -19,6 +19,12 @@ export function bayRa(d: HTMLElement, nut?: Element | null) {
   if (itDong()) return
   d.animate([{ transform: diemDau(d, nut), opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: 'none', opacity: 1 }], { duration: nut ? 460 : 260, easing: EM })
 }
+/** Đổi nội dung làm hộp cao lên thì kéo dài ra từ từ thay vì giật một cái */
+export function daiRa(d: HTMLElement, doi: () => void) {
+  const cu = d.offsetHeight
+  doi()
+  if (!itDong() && d.offsetHeight !== cu) d.animate({ height: [`${cu}px`, `${d.offsetHeight}px`] }, { duration: 320, easing: EM })
+}
 /** Bay về chỗ cũ rồi mới gọi xong */
 export function bayVe(d: HTMLElement, nut: Element | null | undefined, xong: () => void) {
   if (itDong()) return xong()

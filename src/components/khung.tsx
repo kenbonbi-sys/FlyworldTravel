@@ -1,6 +1,6 @@
 'use client'
 import { ChevronRight, Copy, X } from 'lucide-react'
-import { createContext, use, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { createContext, use, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type FocusEvent, type ReactNode, type Ref } from 'react'
 import { Button } from '@/components/ui/button'
 import { bayRa, bayVe } from './chuyen-dong'
 
@@ -32,6 +32,30 @@ export function KhungBao({ children }: { children: ReactNode }) {
       </div>
     </NguCanhBao>
   )
+}
+
+/** Hộp xổ ra dưới một nút. Bấm ra ngoài, Esc hoặc Tab ra khỏi thì tự đóng. khung đặt lên thẻ bọc cả nút lẫn hộp */
+export function useXo() {
+  const [mo, datMo] = useState(false)
+  const boc = useRef<HTMLDivElement>(null)
+  const nut = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!mo) return
+    const ngoai = (e: PointerEvent) => { if (!boc.current?.contains(e.target as Node)) datMo(false) }
+    const phim = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      datMo(false)
+      nut.current?.focus()
+    }
+    document.addEventListener('pointerdown', ngoai)
+    document.addEventListener('keydown', phim)
+    return () => {
+      document.removeEventListener('pointerdown', ngoai)
+      document.removeEventListener('keydown', phim)
+    }
+  }, [mo])
+  const onBlur = (e: FocusEvent) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) datMo(false) }
+  return { mo, datMo, nut, khung: { ref: boc, onBlur } }
 }
 
 /** Gọi để hộp thoại thu lại từ từ rồi mới đóng, thay vì biến mất ngay */

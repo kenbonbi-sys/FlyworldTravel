@@ -2,11 +2,18 @@ import { describe, expect, it } from 'vitest'
 import * as XLSX from 'xlsx'
 import { fileBangKe } from '../scripts/bang-ke-mau'
 import { docBangKe } from '@/lib/bang-ke'
-import { chuaToiGioNote, chuanCongTy, congThang, docNgay, homNay, laNgay, quaHanNote, tinhTien } from '@/lib/co-ban'
+import { cachDay, chuaToiGioNote, chuanCongTy, congThang, docNgay, gioVN, homNay, laNgay, quaHanNote, tinhTien } from '@/lib/co-ban'
 import { doiChieu, type VeDoiChieu } from '@/lib/doi-chieu'
 import { docSoCongNo } from '@/lib/so-cong-no'
 import { docDoanDan, docNote, type NguCanh } from '@/lib/doc-note'
 import { ipCua } from '@/server/ip'
+
+it('thông báo ghi đã qua bao lâu, rê chuột thì thấy giờ Việt Nam', () => {
+  const nay = Date.parse('2026-12-30T03:00:00Z')
+  const truoc = (phut: number) => cachDay(nay - phut * 6e4, nay)
+  expect([-1, 0.5, 1, 59.9, 60, 1439, 1440, 1440 * 6.9, 1440 * 7, 1440 * 20].map(truoc)).toEqual(['vừa xong', 'vừa xong', '1 phút', '59 phút', '1 giờ', '23 giờ', '1 ngày', '6 ngày', '1 tuần', '2 tuần'])
+  expect(gioVN(nay)).toBe('10:00 30/12/2026')
+})
 
 it('địa chỉ người gọi chỉ lấy từ header do nơi chạy web tự đặt, header giả bị bỏ qua', () => {
   const h = new Headers({ 'x-forwarded-for': '6.6.6.6', 'x-nf-client-connection-ip': '7.7.7.7', 'x-real-ip': '1.2.3.4' })

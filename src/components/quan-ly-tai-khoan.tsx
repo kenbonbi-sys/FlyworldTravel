@@ -1,16 +1,15 @@
 'use client'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { TEN_VAI_TRO, homNay, ngayVN, tenDangNhapTu, type VaiTro } from '@/lib/co-ban'
+import { TEN_VAI_TRO, tenDangNhapTu, type VaiTro } from '@/lib/co-ban'
 import type { TaiKhoan } from '@/server/tai-khoan'
+import { BangNguoi } from './bang-nguoi'
 import { datLaiMatKhau, doiVaiTro, khoaMo, taoTaiKhoan } from './goi'
 import { NutChep, XacNhan, useBao } from './khung'
 import { OChon } from './o-chon'
 
-const ngay = (d: Date) => ngayVN(homNay(new Date(d).getTime()))
 const QUYEN = (['nhan_vien', 'quan_ly', 'super_admin'] as const).map(v => ({ v, t: TEN_VAI_TRO[v] }))
 type Moi = { ho_ten: string; ten: string; mk: string }
 
@@ -40,7 +39,7 @@ export function QuanLyTaiKhoan({ toi, ds }: { toi: number; ds: TaiKhoan[] }) {
 
   return (
     <>
-      <Card className="dai">
+      <section className="dai">
         <h2>Tạo tài khoản</h2>
         <form
           className="loc"
@@ -76,52 +75,29 @@ export function QuanLyTaiKhoan({ toi, ds }: { toi: number; ds: TaiKhoan[] }) {
             </div>
           </div>
         )}
-      </Card>
+      </section>
 
-      <Card className="dai">
+      <section className="dai">
         <h2>Tài khoản đã tạo</h2>
-        <div className="ds-tk">
-          {ds.map(t => (
-            <div key={t.id} className={t.khoa ? 'dang-khoa' : undefined}>
-              <h3>{t.ho_ten}{t.id === toi && ' (bạn)'}</h3>
-              <p className="dam">{t.khoa ? <span className="bao">Đang khóa</span> : TEN_VAI_TRO[t.vai_tro]}</p>
-              <p className="ghi">Tên đăng nhập: <b>{t.ten_dang_nhap}</b></p>
-              <p className="ghi">
-                {t.dang_nhap_cuoi ? `Đăng nhập gần nhất ${ngay(t.dang_nhap_cuoi)}` : 'Chưa đăng nhập lần nào'}
-                {t.doi_mk_luc && `, tự đổi mật khẩu ngày ${ngay(t.doi_mk_luc)}`}
-              </p>
-              <p className="ghi">Tháng này note {t.ve_thang} vé{t.ve_tre > 0 && <span className="bao">, trễ {t.ve_tre}</span>}</p>
-              {t.id !== toi && (
-                <div className="hang">
-                  {!t.khoa && (
-                    <>
-                      <OChon nho aria={`Quyền của ${t.ho_ten}`} gt={t.vai_tro} ds={QUYEN} tat={dang} doi={x => {
-                        const v = x as VaiTro
-                        datHoi({
-                          cau: `Chuyển ${t.ho_ten} thành ${TEN_VAI_TRO[v]}?`, nut: 'Chuyển',
-                          giai: v === 'nhan_vien' ? 'Người này sẽ không xem được công nợ và báo cáo nữa.' : v === 'quan_ly' ? 'Người này sẽ xem được giá phải trả BGT, công nợ và lãi.' : 'Người này sẽ có toàn quyền, kể cả khóa tài khoản người khác.',
-                          lam: async () => void (await chay(() => doiVaiTro(t.id, v), `Đã chuyển ${t.ho_ten} thành ${TEN_VAI_TRO[v]}`)),
-                        })
-                      }} />
-                      <Button variant="outline" size="sm" disabled={dang} onClick={() => datHoi({
-                        cau: `Đặt mật khẩu mới cho ${t.ho_ten}?`, nut: 'Đặt mật khẩu mới', giai: 'Mật khẩu cũ hết dùng được, mọi máy đang đăng nhập sẽ bị thoát.',
-                        lam: async () => void (await hienMatKhau(() => datLaiMatKhau(t.id)), scrollTo({ top: 0, behavior: 'smooth' })),
-                      })}>Đặt mật khẩu mới</Button>
-                    </>
-                  )}
-                  <Button variant="outline" size="sm" disabled={dang} onClick={() => t.khoa
-                    ? chay(() => khoaMo(t.id, false), `Đã mở khóa ${t.ho_ten}`)
-                    : datHoi({
-                        cau: `Khóa tài khoản ${t.ho_ten}?`, nut: 'Khóa', giai: 'Người này bị thoát ra ngay và không đăng nhập được. Vé đã note vẫn còn nguyên.',
-                        lam: async () => void (await chay(() => khoaMo(t.id, true), `Đã khóa ${t.ho_ten}`)),
-                      })
-                  }>{t.khoa ? 'Mở khóa' : 'Khóa'}</Button>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </Card>
+        <BangNguoi
+          toi={toi} ds={ds} tat={dang}
+          doiQuyen={(t, v) => datHoi({
+            cau: `Chuyển ${t.ho_ten} thành ${TEN_VAI_TRO[v]}?`, nut: 'Chuyển',
+            giai: v === 'nhan_vien' ? 'Người này sẽ không xem được công nợ và báo cáo nữa.' : v === 'quan_ly' ? 'Người này sẽ xem được giá phải trả BGT, công nợ và lãi.' : 'Người này sẽ có toàn quyền, kể cả khóa tài khoản người khác.',
+            lam: async () => void (await chay(() => doiVaiTro(t.id, v), `Đã chuyển ${t.ho_ten} thành ${TEN_VAI_TRO[v]}`)),
+          })}
+          datMatKhau={t => datHoi({
+            cau: `Đặt mật khẩu mới cho ${t.ho_ten}?`, nut: 'Đặt mật khẩu mới', giai: 'Mật khẩu cũ hết dùng được, mọi máy đang đăng nhập sẽ bị thoát.',
+            lam: async () => void (await hienMatKhau(() => datLaiMatKhau(t.id)), scrollTo({ top: 0, behavior: 'smooth' })),
+          })}
+          khoaMo={t => t.khoa
+            ? chay(() => khoaMo(t.id, false), `Đã mở khóa ${t.ho_ten}`)
+            : datHoi({
+                cau: `Khóa tài khoản ${t.ho_ten}?`, nut: 'Khóa', giai: 'Người này bị thoát ra ngay và không đăng nhập được. Vé đã note vẫn còn nguyên.',
+                lam: async () => void (await chay(() => khoaMo(t.id, true), `Đã khóa ${t.ho_ten}`)),
+              })}
+        />
+      </section>
       {hoi && (
         <XacNhan hoi={hoi.cau} nut={hoi.nut} lam={hoi.lam} dong={() => datHoi(null)}>
           {hoi.giai && <p className="ghi" style={{ marginTop: 8 }}>{hoi.giai}</p>}

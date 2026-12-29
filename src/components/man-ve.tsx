@@ -2,7 +2,6 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -91,7 +90,7 @@ export function ManVe(p: P) {
       <NoteVe goiY={p.goiY} tenToi={p.tenToi} moiVao={moiVao} moVe={(id, tu) => datSua({ id, tu })}
         daLuu={ngay => { if (loc.ngay && !ngay.startsWith(loc.ngay)) dat({ ngay, so: '' }) }} />
 
-      <Card className="dai">
+      <section className="dai">
         <div className="hang">
           <h2>Vé đã note</h2>
           <span className="ghi">{p.kyBangKe ? `Bảng kê BGT: ${ngayVN(p.kyBangKe.tu)} đến ${ngayVN(p.kyBangKe.den)}` : 'Chưa có bảng kê BGT'}</span>
@@ -145,7 +144,7 @@ export function ManVe(p: P) {
           </TableBody>
         </Table>
         {ds.ve.length < ds.tongDong && <Button variant="outline" style={{ marginTop: 14 }} disabled={dang} aria-busy={dang} onClick={() => dat({ so: String(loc.so + 100) })}>Xem thêm</Button>}
-      </Card>
+      </section>
 
       {sua && <SuaVe key={sua.id} {...sua} goiY={p.goiY} dong={() => datSua(null)} />}
       {tach && (

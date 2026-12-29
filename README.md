@@ -81,7 +81,17 @@ Lệnh sau in ra mật khẩu super admin **một lần duy nhất**. Đăng nh�
 
 - `src/proxy.ts` chặn bot AI, máy quét, server gọi vào và web khác gọi vào. Bot giả y hệt trình duyệt thì qua được lớp này, nhưng không có tài khoản thì vẫn không lấy được dữ liệu.
 - App dùng tài khoản database `flyworld_app`: không xóa hẳn được vé và nhân viên, không đổi được cấu trúc bảng.
-- Thêm bảng mới thì viết file `db/0003_*.sql`, nhớ `grant` và tạo policy cho `flyworld_quyen` như trong `db/0002_quyen_rieng_cho_app.sql`.
+- Thêm bảng mới thì viết file `db/0005_*.sql`, nhớ `grant` và tạo policy cho `flyworld_quyen` như trong `db/0002_quyen_rieng_cho_app.sql`.
+
+### Nhắn tin qua Zalo
+
+Nhân viên tạo vé thì Zalo Bot nhắn cho quản lý và super admin. Không nhập mã bot thì app vẫn chạy, chỉ không hiện phần này.
+
+1. Trong Zalo, tìm **Zalo Bot Manager**, tạo bot. Để trống phần Webhook: app tự hỏi Zalo khi có người đang nối, có webhook thì cách này không chạy.
+2. Chạy `npm run noi-zalo`, dán Bot Token mà Zalo nhắn cho bạn. Mã được thử rồi ghi vào `.env.local`. Chạy `npm run len-web` để đưa lên Vercel.
+3. Mỗi người tự nối: bấm tên mình ở góc phải, chọn **Nhận tin qua Zalo**, nhắn mã hiện ra cho bot.
+
+Bot miễn phí nhắn được tối đa 50 người, 3.000 tin mỗi tháng, mỗi vé tính một tin cho mỗi người nhận. Bị lộ mã thì bấm **Reset token** trong Zalo Bot Manager rồi làm lại bước 2.
 
 ### Sao lưu
 

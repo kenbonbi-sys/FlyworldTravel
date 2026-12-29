@@ -85,6 +85,21 @@ export const congThang = (ky: string, n: number) => {
   return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7)
 }
 
+/** 14:05 29/12/2026 theo giờ Việt Nam */
+export function gioVN(luc: number) {
+  const vn = new Date(luc + LECH_VN).toISOString()
+  return `${vn.slice(11, 16)} ${ngayVN(vn.slice(0, 10))}`
+}
+/** Đã qua bao lâu, viết gọn: vừa xong, 5 phút, 3 giờ, 2 ngày, 1 tuần */
+export function cachDay(luc: number, now = Date.now()) {
+  const phut = Math.floor((now - luc) / 6e4)
+  if (phut < 1) return 'vừa xong'
+  if (phut < 60) return `${phut} phút`
+  if (phut < 1440) return `${Math.floor(phut / 60)} giờ`
+  const ngay = Math.floor(phut / 1440)
+  return ngay < 7 ? `${ngay} ngày` : `${Math.floor(ngay / 7)} tuần`
+}
+
 export const laNgay = (s: unknown): s is string =>
   typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s)
 /** Đọc ngày người dùng gõ: 27/12/2026, 27-12-26, 27122026, 27/12 (lấy năm nay). Không đọc được thì trả null */
@@ -145,6 +160,8 @@ export function chuanCongTy(ten: string) {
 /** Các Lô ghi riêng ở từng vé, còn công nợ thì cộng chung vào PVEP HCM. Trùng với cột nhom trong view ve_tinh */
 export const nhomCongTy = (c: string) => (/^LÔ \d/.test(c) ? 'PVEP HCM' : c || 'Chưa ghi công ty')
 
+/** Người Việt gọi nhau bằng tên, là chữ cuối của họ tên */
+export const tenGoi = (hoTen: string) => hoTen.trim().split(/\s+/).at(-1) ?? ''
 export const tenDangNhapTu = (t: string) => boDau(t).toLowerCase().replace(/[^a-z0-9]/g, '')
 
 // ───────── Quy định giờ note ─────────

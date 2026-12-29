@@ -4,6 +4,7 @@ import { unstable_isUnrecognizedActionError as khacBan } from 'next/navigation'
 import * as ql from '@/app/actions/quan-ly'
 import * as tk from '@/app/actions/tai-khoan'
 import * as v from '@/app/actions/ve'
+import * as z from '@/app/actions/zalo'
 
 function boc<A extends unknown[], R>(lenh: (...a: A) => Promise<R>) {
   return async (...a: A): Promise<R | { loi: string }> => {
@@ -25,6 +26,11 @@ export const doiVaiTro = boc(tk.doiVaiTro)
 export const khoaMo = boc(tk.khoaMo)
 /** Không có chỗ hiện câu báo, nên gửi hỏng thì tải lại trang */
 export const dangXuat = async () => { if (await boc(tk.dangXuat)()) location.reload() }
+
+export const xemZalo = boc(z.xemZalo)
+export const taoMaZalo = boc(z.taoMaZalo)
+export const guiThuZalo = boc(z.guiThuZalo)
+export const ngatZalo = boc(z.ngatZalo)
 
 export const docNote = boc(v.docNote)
 export const nhoCongTy = boc(v.nhoCongTy)

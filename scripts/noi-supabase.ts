@@ -2,9 +2,9 @@
 //   npm run noi-supabase
 // Cần dòng SUPABASE_MAU trong .env.local: chuỗi Transaction pooler chép từ nút Connect, giữ nguyên [YOUR-PASSWORD].
 import { readFileSync, writeFileSync } from 'node:fs'
-import { createInterface } from 'node:readline'
 import postgres from 'postgres'
 import { tuyChonKetNoi } from '../src/server/ket-noi'
+import { hoiKin } from './hoi-kin'
 
 const FILE = process.env.ENV_FILE ?? '.env.local'
 const cu = readFileSync(FILE, 'utf8')
@@ -14,15 +14,7 @@ if (!mau || !/\[YOUR-[A-Z-]*PASSWORD\]/.test(mau)) {
   process.exit(1)
 }
 
-const mk = await new Promise<string>(ok => {
-  console.log('Dán hoặc gõ mật khẩu database rồi bấm Enter. Chữ sẽ không hiện ra, đó là bình thường.')
-  const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY })
-  ;(rl as unknown as { _writeToOutput: () => void })._writeToOutput = () => {}
-  rl.once('line', l => {
-    rl.close()
-    ok(l.trim())
-  })
-})
+const mk = await hoiKin('Dán hoặc gõ mật khẩu database rồi bấm Enter.')
 console.log('Đang thử kết nối...')
 if (!mk) {
   console.error('Chưa nhập mật khẩu.')

@@ -2,7 +2,6 @@
 import { ArrowRight, Check, Save, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -15,9 +14,7 @@ import { OChon, ONgay, mucTu } from './o-chon'
 
 export function ChonThang({ ky, cacKy }: { ky: string; cacKy: string[] }) {
   const { dat, dang } = useLoc()
-  return (
-    <OChon nhan="Tháng" style={{ flex: '0 1 220px', maxWidth: 220 }} gt={ky} tat={dang} ds={(cacKy.includes(ky) ? cacKy : [ky, ...cacKy]).map(k => ({ v: k, t: tenKy(k) }))} doi={v => dat({ ky: v })} />
-  )
+  return <OChon nho aria="Tháng" gt={ky} tat={dang} ds={(cacKy.includes(ky) ? cacKy : [ky, ...cacKy]).map(k => ({ v: k, t: `Tháng ${tenKy(k)}` }))} doi={v => dat({ ky: v })} />
 }
 
 const conNo = (v: number) => (v < 0 ? `Trả dư ${tien(-v)}` : tien(v))
@@ -31,7 +28,7 @@ export function CongNoCongTy({ ky, ds, thu, homNay }: { ky: string; ds: CongTyNo
   }
   const cty = mo ? ds.find(c => c.ten === mo.ten) : undefined
   return (
-    <Card className="dai">
+    <section className="dai">
       <div className="hang">
         <h2>Công nợ theo công ty, tháng {tenKy(ky)}</h2>
         {ds.length > 0 && <NutChep nhan="Chép sang Excel" lay={bangChep} />}
@@ -56,7 +53,7 @@ export function CongNoCongTy({ ky, ds, thu, homNay }: { ky: string; ds: CongTyNo
       </Table>
       <p className="ghi" style={{ marginTop: 10 }}>Còn nợ = doanh thu - đã thu. Tổng nợ cộng cả các tháng trước.</p>
       {cty && mo && <ThuTien key={cty.ten} tu={mo.tu} ky={ky} c={cty} thu={thu.filter(t => t.cong_ty === cty.ten)} homNay={homNay} dong={() => datMo(null)} />}
-    </Card>
+    </section>
   )
 }
 
@@ -152,7 +149,7 @@ function ThuTien({ tu, ky, c, thu, homNay, dong }: { tu: Element; ky: string; c:
 export function ChiPhiCongTy({ ds, ngayMoi }: { ds: ChiPhi[]; ngayMoi: string }) {
   const [mo, datMo] = useState<{ x: ChiPhi | null; tu: Element } | null>(null)
   return (
-    <Card className="dai">
+    <section className="dai">
       <div className="hang"><h2>Chi phí công ty</h2><Button onClick={e => datMo({ x: null, tu: e.currentTarget })}>Ghi chi phí</Button></div>
       <Table className="xep" style={{ marginTop: 12 }}>
         <TableHeader><TableRow><TableHead>Ngày</TableHead><TableHead>Loại</TableHead><TableHead>Nội dung</TableHead><TableHead className="p">Số tiền</TableHead><TableHead>Thao tác</TableHead></TableRow></TableHeader>
@@ -167,7 +164,7 @@ export function ChiPhiCongTy({ ds, ngayMoi }: { ds: ChiPhi[]; ngayMoi: string })
         </TableBody>
       </Table>
       {mo && <SuaChiPhi {...mo} ngayMoi={ngayMoi} dong={() => datMo(null)} />}
-    </Card>
+    </section>
   )
 }
 

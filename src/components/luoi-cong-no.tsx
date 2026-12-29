@@ -2,7 +2,6 @@
 import { Download } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Table } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
@@ -47,7 +46,7 @@ export function LuoiCongNo(p: {
   }
 
   return (
-    <Card className="dai">
+    <section className="dai">
       <h2>Chi tiết từng vé</h2>
       <div className="loc">
         <OChon nhan="Tháng" gt={loc.ky} ds={[{ v: '', t: 'Tất cả' }, ...p.cacKy.map(k => ({ v: k, t: tenKy(k) }))]} doi={v => dat({ ky: v || 'tat-ca', so: '' })} />
@@ -103,6 +102,6 @@ export function LuoiCongNo(p: {
           </tbody>
         </Table>
       {ve.length < tong.dong && <Button variant="outline" style={{ marginTop: 14 }} disabled={dang} aria-busy={dang} onClick={() => dat({ so: String(loc.so + 200) })}>Xem thêm</Button>}
-    </Card>
+    </section>
   )
 }

@@ -18,6 +18,7 @@
     "tao-admin": "tsx scripts/tao-admin.ts",
     "du-lieu-mau": "tsx --conditions=react-server scripts/du-lieu-mau.ts",
     "noi-supabase": "tsx scripts/noi-supabase.ts",
+    "noi-zalo": "tsx scripts/noi-zalo.ts",
     "gui-env-vercel": "tsx scripts/gui-env-vercel.ts",
     "len-web": "tsx scripts/gui-env-vercel.ts https://flyworld-travel-lac.vercel.app",
     "khoa-db": "npm run db:migrate && tsx scripts/khoa-db.ts && npm run len-web",
