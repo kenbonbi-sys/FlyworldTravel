@@ -62,7 +62,7 @@ export async function xemSo(so: SoCongNo): Promise<XemSo> {
 export async function nhapSo(u: NguoiDung, so: SoCongNo): Promise<string> {
   kiemTra(so)
   return db().begin(async tx => {
-    await khoaDoiChieu(tx)
+    await khoaDoiChieu(tx, u)
     const p = await phanLoai(tx, so.ve)
     const ids = p.sua.map(s => s.id)
     // Chia từng đợt để không vượt giới hạn 65.534 tham số mỗi câu của Postgres

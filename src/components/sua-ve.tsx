@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { VeNhap } from '@/lib/co-ban'
 import type { CachLuu, KetQuaLuu } from '@/lib/ket-qua'
+import type { LichSu } from '@/lib/lich-su'
 import type { GoiY } from '@/server/ve'
 import { CacO, KhungChuaLuu, tuTinh, useTiGia, type Truong } from './form-ve'
 import { khoiPhucVe, layVe, suaVe, xoaVe } from './goi'
-import { HopThoai, XacNhan, useBao, type TayHop } from './khung'
+import { HopThoai, MoRa, XacNhan, useBao, type TayHop } from './khung'
+import { DsLichSu } from './lich-su'
 import { XuongForm } from './xuong'
 
 export type MoSua = { id: number; tu: Element }
@@ -15,6 +17,7 @@ export function SuaVe({ id, tu, goiY, dong }: MoSua & { goiY: GoiY; dong: () => 
   const bao = useBao()
   const hop = useRef<TayHop>(null)
   const [v, datV] = useState<VeNhap | null>(null)
+  const [lichSu, datLichSu] = useState<LichSu[]>([])
   const [kq, datKq] = useState<KetQuaLuu | null>(null)
   const [tb, datTb] = useState('')
   const [dang, datDang] = useState(false)
@@ -32,6 +35,7 @@ export function SuaVe({ id, tu, goiY, dong }: MoSua & { goiY: GoiY; dong: () => 
         // Vé cũ đã có tỉ giá thì giữ nguyên, không tự lấy lại
         tay.current = !!r.ve.ti_gia
         datV(r.ve)
+        datLichSu(r.lichSu)
       }
     })
     return () => { con = false }
@@ -73,6 +77,7 @@ export function SuaVe({ id, tu, goiY, dong }: MoSua & { goiY: GoiY; dong: () => 
             </div>
           </form>
         )}
+        {lichSu.length > 0 && <MoRa nhan={`Lịch sử sửa, ${lichSu.length} lần`}><DsLichSu ds={lichSu} ngan /></MoRa>}
       </HopThoai>
       {xoa && v && (
         <XacNhan

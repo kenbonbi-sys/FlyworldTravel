@@ -18,6 +18,7 @@ const coDb = await (async () => {
     await s.end()
   }
 })()
+if (!coDb && process.env.BAT_BUOC_DB) throw new Error('Không nối được Postgres để chạy test database')
 const TEST = GOC.replace(/\/[^/]*$/, '/flyworld_test')
 // App chạy bằng tài khoản ít quyền như trên web thật. Tài khoản chủ chỉ để tạo bảng và dọn dữ liệu thử
 process.env.DATABASE_URL = TEST.replace(/\/\/[^@]+@/, '//flyworld_test_app:thu@')
@@ -326,6 +327,192 @@ describe.skipIf(!coDb)('ghi vé, nạp bảng kê, báo cáo', async () => {
       await chuDb`update nguoi_dung set khoa_luc = null where id = ${chu.id}`
       await chuDb`update nguoi_dung set vai_tro = 'quan_ly' where id = ${ql.id}`
       loi.mockRestore()
+      vi.unstubAllGlobals()
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('lịch sử sửa: ghi số cũ, số mới, ai sửa, dù sửa bằng đường nào. App không xóa được lịch sử', async () => {
+    const { layLichSu } = await import('@/server/lich-su')
+    const { ghiTen } = await import('@/server/doi-chieu')
+    const giu = { loai: 'Giữ chỗ', so_ve: '', ngay_xuat: homNay() } as const
+    const [id] = await luu(nv, nhap({ ...giu, code: 'LICHSU', gia_ban: '3,000,000' }))
+    // Vừa tạo, và lúc app tự đối chiếu, thì chưa có gì để ghi
+    expect(await layLichSu(id)).toEqual([])
+    await veS.suaO(ql, id, 'gia_ban', '3,500,000')
+    await veS.suaVe(chu, id, nhap({ ...giu, code: 'LICHSU', gia_ban: '3,500,000', phai_tra: '3,100,000', cong_ty: 'SAO MAI' }), 'thuong')
+    // Lưu mà không đổi gì thì không ghi
+    await veS.suaVe(chu, id, nhap({ ...giu, code: 'LICHSU', gia_ban: '3,500,000', phai_tra: '3,100,000', cong_ty: 'SAO MAI' }), 'thuong')
+    await veS.xoaVe(nv, [id])
+    await veS.khoiPhucVe(chu, id)
+    const l = await layLichSu(id)
+    expect(l.map(x => [x.nguoi, x.viec])).toEqual([['Chủ', 'khôi phục vé'], ['Lan', 'xóa vé'], ['Chủ', 'sửa vé'], ['Quản Lý', 'sửa vé']])
+    expect(l[3]).toMatchObject({ ten: 'LICHSU', doi: [{ nhan: 'Giá bán', cu: '3,000,000', moi: '3,500,000' }] })
+    expect(l[2].doi).toEqual([{ nhan: 'Phải trả BGT', cu: 'trống', moi: '3,100,000' }, { nhan: 'Công ty', cu: 'AN PHÁT', moi: 'SAO MAI' }])
+    expect(Math.abs(Date.now() - l[0].luc)).toBeLessThan(60_000)
+
+    // Xóa tiền thu là mất hẳn dòng, nên lịch sử phải giữ đủ để biết đã xóa gì
+    const [t] = await db()`insert into thu_tien (cong_ty, ky, ngay, so_tien, nhap_boi) values ('SAO MAI', ${ky}, ${ngay}, 10000000, ${ql.id}) returning id`
+    await db().begin(async tx => {
+      await ghiTen(tx, ql)
+      await tx`delete from thu_tien where id = ${t.id}`
+    })
+    expect((await layLichSu())[0]).toMatchObject({ nguoi: 'Quản Lý', viec: 'xóa tiền thu', ten: `SAO MAI, công nợ ${ky.slice(5)}/${ky.slice(0, 4)}, 10,000,000` })
+    // Tên người làm không dính sang transaction sau trên cùng kết nối
+    const [r] = await db()`select current_setting('flw.nguoi', true) as nguoi`
+    expect(r.nguoi || '').toBe('')
+    for (const cau of ['delete from lich_su', 'update lich_su set cu = cu', 'truncate lich_su', 'drop trigger ve_lich_su on ve', 'alter table ve disable trigger ve_lich_su']) await expect(db().unsafe(cau), cau).rejects.toThrow(/permission denied|must be owner/)
+    await veS.xoaVe(chu, [id])
+  })
+
+  it('sao lưu: chụp rồi khôi phục vào database trống thì giống hệt, không đè lên database đang có dữ liệu', async () => {
+    const { BANG, KHONG_SAO_LUU, chupDuLieu, moBanSao, banCanXoa } = await import('@/server/sao-luu')
+    const { doVao } = await import('../scripts/do-vao')
+    const { chayMigrate } = await import('../scripts/chay-migrate')
+    // Thêm bảng mới mà quên xếp chỗ thì test này hỏng, để không có bảng nào lặng lẽ nằm ngoài bản sao lưu
+    const that = (await chuDb`select relname from pg_class where relkind = 'r' and relnamespace = 'public'::regnamespace`).map(r => r.relname)
+    expect([...BANG, ...KHONG_SAO_LUU].filter(b => b !== '_migrations').sort()).toEqual(that.filter(b => b !== '_migrations').sort())
+
+    const { dem, file } = await chupDuLieu()
+    const ban = moBanSao(file)
+    expect(dem.ve).toBeGreaterThan(5)
+    expect(ban.bang.ve).toHaveLength(dem.ve)
+    await expect(doVao(chuDb, ban)).rejects.toThrow('đã có dữ liệu')
+
+    const KP = TEST.replace('flyworld_test', 'flyworld_khoi_phuc')
+    const goc = postgres(GOC, { max: 1, onnotice: () => {} })
+    await goc`drop database if exists flyworld_khoi_phuc with (force)`
+    await goc`create database flyworld_khoi_phuc`
+    const kp = postgres(KP, { max: 1, onnotice: () => {} })
+    try {
+      await chayMigrate(kp)
+      // Bản chụp từ trước khi có một cột mới thì vẫn khôi phục được
+      expect(await doVao(kp, { ...ban, bang: { ...ban.bang, nguoi_dung: ban.bang.nguoi_dung.map(({ tb_doc_het: _, ...n }) => n) } })).toEqual(dem)
+      const bam = (s: typeof kp, b: string) => s`select md5(coalesce(string_agg(t::text, '|' order by t::text), '')) as m from ${s(b)} t`.then(r => r[0].m)
+      for (const b of BANG) if (b !== 'nguoi_dung') expect(await bam(kp, b), b).toBe(await bam(chuDb, b))
+      // Vé thêm sau khi khôi phục nhận số mới, không trùng số cũ
+      const [m] = await kp`select max(id)::int as m from ve`
+      const [v] = await kp`insert into ve (ngay_xuat, loai, tuyen, hanh_khach) values (${homNay()}, 'Giữ chỗ', 'QN', 'A') returning id::int as id`
+      expect(v.id).toBe(m.m + 1)
+      await expect(doVao(kp, ban)).rejects.toThrow('đã có dữ liệu')
+    } finally {
+      await kp.end()
+      await goc`drop database if exists flyworld_khoi_phuc with (force)`
+      await goc.end()
+    }
+    const f = (n: string) => `sao-luu/${n}.json.gz`
+    expect(banCanXoa([f('2026-12-30'), f('2026-11-25'), f('2026-11-24'), f('2026-10-01'), 'sao-luu/la.txt'], '2026-12-30')).toEqual([f('2026-11-24')])
+  })
+
+  it('báo lỗi: nhắn super admin, cùng một lỗi không nhắn dồn, không lộ mã bí mật, database hỏng vẫn không ném lỗi', async () => {
+    const { baoLoi, tomTatLoi } = await import('@/server/bao-loi')
+    const gui: { chat_id: string; text: string }[] = []
+    vi.stubEnv('ZALO_BOT_TOKEN', '123456789:ma-thu')
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubGlobal('fetch', async (_: string, o: { body: string }) => { gui.push(JSON.parse(o.body)); return Response.json({ ok: true, result: {} }) })
+    const im = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await chuDb`delete from zalo`
+      await chuDb`insert into zalo (nguoi_dung_id, chat_id) values (${chu.id}, 'c-chu'), (${ql.id}, 'c-ql')`
+      await baoLoi('lưu vé', new Error('hỏng ở vé 12'), { ai: 'Lan' })
+      await baoLoi('lưu vé', new Error('hỏng ở vé 99'))
+      expect(gui.map(g => g.chat_id)).toEqual(['c-chu'])
+      expect(gui[0].text).toMatch(/gặp lỗi khi lưu vé\.\nLan gặp lúc .*\nError: hỏng ở vé 12$/)
+      // Một giờ sau còn gặp thì nhắn lại, kèm số lần
+      await chuDb`update loi_web set bao_luc = now() - interval '61 minutes'`
+      await baoLoi('lưu vé', new Error('hỏng ở vé 7'))
+      expect(gui).toHaveLength(2)
+      expect(gui[1].text).toContain('đã gặp 3 lần')
+      // Bão lỗi: mỗi giờ không quá 10 tin
+      for (let i = 0; i < 20; i++) await baoLoi(`mở trang ${'abcdefghijklmnopqrst'[i]}`, new Error('x'))
+      expect(gui).toHaveLength(11)
+      await chuDb`delete from loi_web`
+      await baoLoi('bấm nút', new Error('Failed to find Server Action "x"'))
+      await baoLoi('mở /tong-quan', new Error('The destination stream errored while writing data.'))
+      expect(gui).toHaveLength(11)
+      expect(tomTatLoi(new Error('nối postgresql://a:bi-mat@may:1/x hỏng, mã 123456789:abcdefghijk'))).toBe('Error: nối [địa chỉ] hỏng, mã [mã]')
+      expect(tomTatLoi(await db().unsafe('select * from khong_co').catch(e => e))).toBe('Database 42P01: relation "khong_co" does not exist')
+    } finally {
+      im.mockRestore()
+      vi.unstubAllGlobals()
+      vi.unstubAllEnvs()
+      await chuDb`delete from loi_web`
+      await chuDb`delete from zalo`
+    }
+  })
+
+  it('sao lưu mỗi đêm: cất, đọc lại, dọn bản cũ, thấy mất vé thì báo. Database chết hẳn vẫn nhắn được', async () => {
+    const kho = new Map<string, Buffer>()
+    vi.resetModules()
+    vi.doMock('@/server/kho', () => ({
+      coKho: () => true, ghiKho: async (t: string, n: Buffer | string) => void kho.set(t, Buffer.from(n)), docKho: async (t: string) => kho.get(t) ?? null,
+      dsKho: async (d: string) => [...kho.keys()].filter(k => k.startsWith(d)), xoaKho: async (l: string[]) => l.forEach(k => kho.delete(k)),
+    }))
+    const { saoLuu, kiemSaoLuu, moBanSao } = await import('@/server/sao-luu')
+    const { baoLoi } = await import('@/server/bao-loi')
+    const gui: { chat_id: string; text: string }[] = []
+    vi.stubEnv('ZALO_BOT_TOKEN', '123456789:ma-thu')
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubGlobal('fetch', async (_: string, o: { body: string }) => { gui.push(JSON.parse(o.body)); return Response.json({ ok: true, result: {} }) })
+    const im = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const g = globalThis as { __flw_sql?: unknown }
+    const that = g.__flw_sql
+    try {
+      await chuDb`insert into zalo (nguoi_dung_id, chat_id) values (${chu.id}, 'c-chu')`
+      kho.set('sao-luu/2020-05-07.json.gz', Buffer.from('x'))
+      kho.set('sao-luu/2020-05-01.json.gz', Buffer.from('x'))
+      await kiemSaoLuu()
+      const r = await saoLuu()
+      expect([...kho.keys()].sort()).toEqual(['bao-loi/nguoi-nhan.json', 'sao-luu/2020-05-01.json.gz', `sao-luu/${homNay()}.json.gz`])
+      expect(moBanSao(kho.get(r.ten)!).bang.ve).toHaveLength(r.dem.ve)
+      expect(gui).toHaveLength(0)
+      // Hôm qua nhiều vé hơn hôm nay: có người xóa thẳng trong database
+      await chuDb`insert into sao_luu (ngay, kich_thuoc, so_ve) values (${congNgay(homNay(), -1)}, 1, ${r.dem.ve + 5})`
+      await saoLuu()
+      expect(gui.at(-1)!.text).toContain(`giảm từ ${r.dem.ve + 5} xuống ${r.dem.ve}`)
+      // Lịch chạy chết lặng lẽ
+      await chuDb`update sao_luu set luc = now() - interval '3 days'`
+      await kiemSaoLuu()
+      expect(gui.at(-1)!.text).toContain('hơn hai ngày chưa có bản sao lưu')
+      // Database không nối được: người nhận lấy từ bản chép ngoài database, nhiều lỗi liền nhau chỉ nhắn một tin
+      gui.length = 0
+      g.__flw_sql = () => { throw new Error('connect ECONNREFUSED postgresql://u:mat-khau@may/db') }
+      await baoLoi('lưu vé', new Error('connect ECONNREFUSED postgresql://u:mat-khau@may/db'))
+      await baoLoi('mở /tong-quan', new Error('connect ECONNREFUSED'))
+      expect(gui).toHaveLength(1)
+      expect(gui[0]).toMatchObject({ chat_id: 'c-chu', text: expect.stringContaining('không nối được database') })
+      expect(gui[0].text).not.toContain('mat-khau')
+    } finally {
+      g.__flw_sql = that
+      im.mockRestore()
+      vi.doUnmock('@/server/kho')
+      vi.resetModules()
+      vi.unstubAllGlobals()
+      vi.unstubAllEnvs()
+      await chuDb`delete from sao_luu`
+      await chuDb`delete from loi_web`
+      await chuDb`delete from zalo`
+    }
+  })
+
+  it('Google Sheet: gửi đủ vé kèm mã, ngày thành số, lưu dồn thì chỉ ghi lần cuối', async () => {
+    const { henGhiSheet, soNgay } = await import('@/server/sheet')
+    expect([soNgay('1899-12-30'), soNgay('2026-12-30'), soNgay(null)]).toEqual([0, 46386, null])
+    const nhan: { ma: string; trang: { ten: string; kieu: string[]; dong: unknown[][] }[] }[] = []
+    await henGhiSheet(0)
+    vi.stubEnv('SHEET_URL', 'https://sheet.example/exec')
+    vi.stubEnv('SHEET_MA', 'ma-sheet')
+    vi.stubGlobal('fetch', async (_: string, o: { body: string }) => { nhan.push(JSON.parse(o.body)); return Response.json({ ok: true }) })
+    try {
+      await Promise.all([henGhiSheet(400), new Promise(r => setTimeout(r, 100)).then(() => henGhiSheet(400))])
+      expect(nhan).toHaveLength(1)
+      expect(nhan[0].ma).toBe('ma-sheet')
+      expect(nhan[0].trang.map(t => t.ten)).toEqual(['Vé', 'Tiền thu', 'Chi phí', 'Lịch sử sửa', 'Cập nhật'])
+      for (const t of nhan[0].trang) for (const d of t.dong) expect(d, t.ten).toHaveLength(t.kieu.length)
+      const [n] = await db()`select count(*) as n from ve_tinh`
+      expect(nhan[0].trang[0].dong).toHaveLength(n.n + 1)
+      expect(nhan[0].trang[0].dong[1][0]).toBeGreaterThan(46000)
+    } finally {
       vi.unstubAllGlobals()
       vi.unstubAllEnvs()
     }

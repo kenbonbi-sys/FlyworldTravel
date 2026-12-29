@@ -3,6 +3,7 @@ import type { TransactionSql } from 'postgres'
 import type { DongBangKe } from '@/lib/bang-ke'
 import type { Loi, TrangThaiDC } from '@/lib/co-ban'
 import { chuKy, doiChieu, type PhamVi, type VeDoiChieu } from '@/lib/doi-chieu'
+import type { NguoiDung } from './quyen'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Tx = TransactionSql<any>
@@ -18,7 +19,12 @@ type VeRow = VeDoiChieu & {
 export type Mam = { ids?: number[]; code?: string[]; so_ve?: string[] }
 
 /** Mọi thao tác ghi vé hay bảng kê đều xếp hàng qua khóa này, để hai người lưu cùng lúc không tính chồng lên nhau */
-export const khoaDoiChieu = (tx: Tx) => tx`select pg_advisory_xact_lock(hashtext('flyworld:doi-chieu'))`
+export const khoaDoiChieu = async (tx: Tx, u: NguoiDung) => {
+  await tx`select pg_advisory_xact_lock(hashtext('flyworld:doi-chieu'))`
+  await ghiTen(tx, u)
+}
+/** Cho trigger ghi lịch sử (db/0005) biết ai đang làm. Chỉ có tác dụng trong transaction này */
+export const ghiTen = (tx: Tx, u: NguoiDung) => tx`select set_config('flw.nguoi', ${String(u.id)}, true)`
 
 export async function phamViBangKe(tx: Tx): Promise<PhamVi | null> {
   const [r] = await tx<{ tu: string | null; den: string | null }[]>`select min(tu) as tu, max(den) as den from bang_ke`

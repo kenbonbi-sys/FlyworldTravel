@@ -1,3 +1,5 @@
+import { after } from 'next/server'
+import { baoLoi, chepNguoiNhan } from '@/server/bao-loi'
 import { chay } from '@/server/chay'
 import { canQuyen } from '@/server/phien'
 import { nhanMaZalo, xemZalo } from '@/server/zalo'
@@ -6,8 +8,8 @@ import { nhanMaZalo, xemZalo } from '@/server/zalo'
 export async function POST() {
   const kq = await chay(async () => {
     const u = await canQuyen('quan_ly')
-    await nhanMaZalo()
+    if (await nhanMaZalo()) after(() => chepNguoiNhan().catch(e => baoLoi('chép danh sách người nhận báo lỗi', e)))
     return xemZalo(u)
-  })
+  }, 'nối Zalo')
   return Response.json(kq, { headers: { 'Cache-Control': 'private, no-store' } })
 }

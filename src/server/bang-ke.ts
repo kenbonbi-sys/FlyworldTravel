@@ -18,7 +18,7 @@ export async function napBangKe(u: NguoiDung, tenFile: string, noiDung: ArrayBuf
   const ky = b.tu.slice(0, 7)
 
   return db().begin(async tx => {
-    await khoaDoiChieu(tx)
+    await khoaDoiChieu(tx, u)
     const [cu] = await tx<{ id: number; tu: string; den: string }[]>`select id, tu, den from bang_ke where ky = ${ky}`
     if (cu && cu.den > b.den) throw new LoiNguoiDung(`Trên web đang có bảng kê mới hơn, đến ${ngayVN(cu.den)}.`)
     if (cu && b.tu > cu.tu) throw new LoiNguoiDung(`File này chỉ có từ ${ngayVN(b.tu)}, thiếu các ngày trước đó. Cần bảng kê từ ${ngayVN(cu.tu)}.`)

@@ -23,7 +23,7 @@ async function goi<T>(lenh: 'getUpdates' | 'sendMessage', than: object, cho = 10
     return { ok: false, description: e instanceof Error ? e.name : 'không rõ' }
   }
 }
-async function gui(chatId: string, text: string) {
+export async function gui(chatId: string, text: string) {
   const r = await goi('sendMessage', { chat_id: chatId, text: text.slice(0, 2000) })
   if (!r.ok) console.error('Zalo không nhận tin:', r.error_code ?? '', r.description ?? '')
   return r.ok
@@ -51,15 +51,16 @@ export async function taoMaZalo(u: NguoiDung): Promise<NoiZalo> {
 type SuKien = { event_name?: string; message?: { text?: string; from?: { display_name?: string; is_bot?: boolean }; chat?: { id?: string; chat_type?: string } } }
 /**
  * Hỏi Zalo có ai vừa nhắn bot không, đợi tối đa vài giây. Chỉ chạy khi có người đang mở hộp nối, nên không cần mở cổng webhook ra ngoài.
- * Tin nào mang mã đang chờ thì nối đúng người có mã đó, kể cả khi người đang hỏi là người khác.
+ * Tin nào mang mã đang chờ thì nối đúng người có mã đó, kể cả khi người đang hỏi là người khác. Trả về có ai vừa được nối không.
  */
-export async function nhanMaZalo() {
+export async function nhanMaZalo(): Promise<boolean> {
   const r = await goi<SuKien | SuKien[]>('getUpdates', { timeout: '8' }, 12_000)
   if (!r.ok) {
     // Không ai nhắn thì Zalo cũng trả ok: false, chỉ mã bot sai mới đáng báo
     if (r.error_code === 401 || r.error_code === 403) throw new LoiNguoiDung('Mã bot Zalo không còn đúng. Chạy lại npm run noi-zalo.')
-    return
+    return false
   }
+  let noi = false
   for (const s of [r.result].flat()) {
     const m = s?.message
     if (s?.event_name !== 'message.text.received' || m?.chat?.chat_type !== 'PRIVATE' || !m.chat.id || m.from?.is_bot) continue
@@ -68,8 +69,11 @@ export async function nhanMaZalo() {
     const [z] = await db()<{ ho_ten: string }[]>`
       update zalo z set chat_id = ${m.chat.id}, ten = ${String(m.from?.display_name ?? '').slice(0, 100)}, noi_luc = now(), ma = null, ma_het = null
       from nguoi_dung n where n.id = z.nguoi_dung_id and z.ma = any(${ma}) and z.ma_het > now() returning n.ho_ten`
-    if (z) await gui(m.chat.id, `Đã nối với tài khoản ${z.ho_ten} trên web Flyworld Travel. Đây là tin tự động: khi nhân viên tạo vé, bot sẽ nhắn ở đây.`)
+    if (!z) continue
+    noi = true
+    await gui(m.chat.id, `Đã nối với tài khoản ${z.ho_ten} trên web Flyworld Travel. Đây là tin tự động: khi nhân viên tạo vé, bot sẽ nhắn ở đây.`)
   }
+  return noi
 }
 
 export async function guiThuZalo(u: NguoiDung) {

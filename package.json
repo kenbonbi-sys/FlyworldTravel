@@ -19,12 +19,17 @@
     "du-lieu-mau": "tsx --conditions=react-server scripts/du-lieu-mau.ts",
     "noi-supabase": "tsx scripts/noi-supabase.ts",
     "noi-zalo": "tsx scripts/noi-zalo.ts",
+    "noi-sheet": "tsx scripts/noi-sheet.ts",
+    "sao-luu": "tsx --conditions=react-server scripts/sao-luu.ts",
+    "khoi-phuc": "tsx --conditions=react-server scripts/khoi-phuc.ts",
     "gui-env-vercel": "tsx scripts/gui-env-vercel.ts",
     "len-web": "tsx scripts/gui-env-vercel.ts https://flyworld-travel-lac.vercel.app",
     "khoa-db": "npm run db:migrate && tsx scripts/khoa-db.ts && npm run len-web",
     "bao-mat": "tsx scripts/kiem-bao-mat.ts"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
+    "@vercel/schedules": "^0.1.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "exceljs": "^4.4.0",
@@ -50,6 +55,7 @@
   },
   "overrides": {
     "unzipper": "^0.12.5",
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "zod": "^4.6.7"
   }
 }

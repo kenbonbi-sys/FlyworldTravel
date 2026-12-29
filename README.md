@@ -81,7 +81,7 @@ Lệnh sau in ra mật khẩu super admin **một lần duy nhất**. Đăng nh�
 
 - `src/proxy.ts` chặn bot AI, máy quét, server gọi vào và web khác gọi vào. Bot giả y hệt trình duyệt thì qua được lớp này, nhưng không có tài khoản thì vẫn không lấy được dữ liệu.
 - App dùng tài khoản database `flyworld_app`: không xóa hẳn được vé và nhân viên, không đổi được cấu trúc bảng.
-- Thêm bảng mới thì viết file `db/0005_*.sql`, nhớ `grant` và tạo policy cho `flyworld_quyen` như trong `db/0002_quyen_rieng_cho_app.sql`.
+- Thêm bảng mới thì viết file `db/0007_*.sql`, nhớ `grant` và tạo policy cho `flyworld_quyen` như trong `db/0002_quyen_rieng_cho_app.sql`.
 
 ### Nhắn tin qua Zalo
 
@@ -93,9 +93,27 @@ Nhân viên tạo vé thì Zalo Bot nhắn cho quản lý và super admin. Khôn
 
 Bot miễn phí nhắn được tối đa 50 người, 3.000 tin mỗi tháng, mỗi vé tính một tin cho mỗi người nhận. Bị lộ mã thì bấm **Reset token** trong Zalo Bot Manager rồi làm lại bước 2.
 
-### Sao lưu
+### Sao lưu và khôi phục
 
-Gói Supabase miễn phí không sao lưu. Đây là dữ liệu tiền bạc nên cuối mỗi tháng hãy vào Bảng công nợ, chọn tháng, bấm **Xuất file Excel** và cất lại. Khi đã dùng thật hằng ngày thì nên cân nhắc Supabase Pro (từ 25 USD mỗi tháng, có sao lưu hằng ngày).
+Mỗi đêm khoảng 1:30 web tự chép cả database ra một file, cất trong kho file riêng của Vercel, tách khỏi Supabase. Giữ 35 ngày gần nhất và ngày đầu mỗi tháng. File ghi xong được đọc lại để chắc là mở ra được. Hỏng, hoặc quá hai ngày chưa có bản mới, thì Zalo báo cho super admin.
+
+- Lấy một bản về máy ngay lúc này: `npm run sao-luu`.
+- Xem và tải bản trong kho: `npx vercel blob list --prefix sao-luu/` rồi `npx vercel blob get sao-luu/2026-12-30.json.gz --access private`.
+- Khôi phục: tạo một project Supabase mới, đặt chuỗi kết nối của nó vào `KHOI_PHUC_VAO`, chạy `npm run khoi-phuc -- <file>`. Lệnh chỉ ghi vào database trống. Mọi người đăng nhập lại bằng mật khẩu cũ.
+- Lịch chạy khai ở `vercel.json`. Chạy ngay: `npx vercel schedules invoke sao-luu`.
+
+### Google Sheet
+
+`npm run noi-sheet` nối web với một file Google Sheet. Từ đó mỗi lần có người lưu, khoảng nửa phút sau file tự có số mới, gồm vé, tiền thu, chi phí và lịch sử sửa. Đây là bản để xem: sửa trong Sheet không đổi dữ liệu trên web và sẽ bị ghi đè. File phải để chế độ **Hạn chế**, vì có tên khách và giá tiền. Xong thì `npm run len-web` để web thật dùng.
+
+### Lỗi và lịch sử sửa
+
+- Web gặp lỗi thì Zalo nhắn super admin đã nối Zalo, cùng một lỗi mỗi giờ một tin. Sổ lỗi nằm ở bảng `loi_web`.
+- Sửa hay xóa vé, tiền thu, chi phí đều được trigger trong database ghi vào bảng `lich_su`. Quản lý xem trong hộp Sửa vé và cuối Bảng công nợ. App không có quyền sửa hay xóa bảng này.
+
+### Kiểm tra tự động
+
+`.github/workflows/kiem-tra.yml` chạy kiểm kiểu, test và build mỗi lần push.
 
 ## Quy định nghiệp vụ đang áp dụng
 

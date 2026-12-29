@@ -1,0 +1,37 @@
+# Chạy mỗi lần push. Không đạt thì Vercel giữ web ở bản cũ (Settings > Build and Deployment > Deployment Checks).
+# Không cần khóa bí mật nào: database ở đây là Postgres trống dựng riêng cho lần chạy này.
+name: Kiểm tra
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: kiem-tra-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  kiem-tra:
+    name: kiem-tra
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['54329:5432']
+        options: --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54329/postgres
+      # Có biến này thì thiếu database là hỏng luôn, không lặng lẽ bỏ qua phần test database
+      BAT_BUOC_DB: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

@@ -137,10 +137,10 @@ const chanGio = (v: VeGhi, u: NguoiDung, cach: CachLuu): KetQuaLuu | null => {
   return t ? { chan: { tieuDe: 'Chưa lưu: chưa tới giờ note', noiDung: t, vuotDuoc: chu } } : null
 }
 
-const chayLuu = async (f: (tx: Tx) => Promise<KetQuaLuu>): Promise<KetQuaLuu> => {
+const chayLuu = async (u: NguoiDung, f: (tx: Tx) => Promise<KetQuaLuu>): Promise<KetQuaLuu> => {
   try {
     return (await db().begin(async tx => {
-      await khoaDoiChieu(tx)
+      await khoaDoiChieu(tx, u)
       return f(tx)
     })) as KetQuaLuu
   } catch (e) {
@@ -176,7 +176,7 @@ export async function themVe(u: NguoiDung, ds: VeNhap[], o: { tach?: boolean; ca
     const c = chanGio(v, u, o.cach)
     if (c) return c
   }
-  return chayLuu(async tx => {
+  return chayLuu(u, async tx => {
     const trung = ds.length === 1 && o.cach !== 'xac_nhan' ? await timTrung(tx, L) : []
     const ids: number[] = []
     for (const v of L) ids.push(await ghiVe(tx, v, u))
@@ -193,7 +193,7 @@ export async function themVe(u: NguoiDung, ds: VeNhap[], o: { tach?: boolean; ca
 
 export async function suaVe(u: NguoiDung, id: number, n: VeNhap, cach: CachLuu): Promise<KetQuaLuu> {
   const v = docForm(n, u)
-  return chayLuu(async tx => {
+  return chayLuu(u, async tx => {
     const [cu] = await tx<(Ve & { so_ve_chuan: string[]; dc_trang_thai: TrangThaiDC; duyet_ky: string })[]>`
       select * from ve where id = ${id} and xoa_luc is null for update`
     if (!cu) throw new LoiNguoiDung('Vé này đã bị xóa. Tải lại trang.')
@@ -222,7 +222,7 @@ export async function suaVe(u: NguoiDung, id: number, n: VeNhap, cach: CachLuu):
 
 export async function xoaVe(u: NguoiDung, ids: number[]) {
   await db().begin(async tx => {
-    await khoaDoiChieu(tx)
+    await khoaDoiChieu(tx, u)
     const l = await tx<{ code: string; so_ve_chuan: string[] }[]>`
       update ve set xoa_luc = now(), xoa_boi = ${u.id} where id = any(${ids}) and xoa_luc is null returning code, so_ve_chuan`
     await tinhLaiDoiChieu(tx, { code: l.map(v => v.code), so_ve: l.flatMap(v => v.so_ve_chuan) })
@@ -230,7 +230,7 @@ export async function xoaVe(u: NguoiDung, ids: number[]) {
 }
 export async function khoiPhucVe(u: NguoiDung, id: number) {
   await db().begin(async tx => {
-    await khoaDoiChieu(tx)
+    await khoaDoiChieu(tx, u)
     // Chỉ người vừa xóa hoặc quản lý được hoàn tác
     await tx`update ve set xoa_luc = null, xoa_boi = null
       where id = ${id} and xoa_luc is not null ${duQuyen(u, 'quan_ly') ? tx`` : tx`and xoa_boi = ${u.id}`}`
@@ -241,7 +241,7 @@ export async function khoiPhucVe(u: NguoiDung, id: number) {
 /** Tách vé nhiều khách thành mỗi khách một dòng, tiền chia đều, phần lẻ dồn vào khách cuối */
 export async function tachKhach(u: NguoiDung, id: number) {
   return db().begin(async tx => {
-    await khoaDoiChieu(tx)
+    await khoaDoiChieu(tx, u)
     const [v] = await tx<Record<string, unknown>[]>`select * from ve where id = ${id} and xoa_luc is null for update`
     if (!v) throw new LoiNguoiDung('Vé này đã bị xóa. Tải lại trang.')
     const P = dong(v.hanh_khach as string)
@@ -275,7 +275,7 @@ export async function tachKhach(u: NguoiDung, id: number) {
 /** Quản lý xác nhận thông tin trên web là đúng, giá phải trả thì lấy theo BGT */
 export async function duyetKhac(u: NguoiDung, id: number) {
   await db().begin(async tx => {
-    await khoaDoiChieu(tx)
+    await khoaDoiChieu(tx, u)
     const [v] = await tx<{ dc_trang_thai: TrangThaiDC; dc_loi: Loi[]; dc_phai_tra: number | null }[]>`
       select dc_trang_thai, dc_loi, dc_phai_tra from ve where id = ${id} and xoa_luc is null for update`
     if (!v || v.dc_trang_thai !== 'lech' || v.dc_phai_tra == null) throw new LoiNguoiDung('Vé này không còn khác BGT. Tải lại trang.')
@@ -304,7 +304,7 @@ export async function suaO(u: NguoiDung, id: number, cot: string, giaTri: string
   else throw new LoiNguoiDung('Cột này không sửa được.')
 
   await db().begin(async tx => {
-    await khoaDoiChieu(tx)
+    await khoaDoiChieu(tx, u)
     const [cu] = await tx<(Ve & { so_ve_chuan: string[] })[]>`select * from ve where id = ${id} and xoa_luc is null for update`
     if (!cu) throw new LoiNguoiDung('Vé này đã bị xóa. Tải lại trang.')
     if (cot === 'ngay_xuat' && u.vai_tro !== 'super_admin') {

@@ -1,4 +1,4 @@
-// Gửi DATABASE_URL, và ZALO_BOT_TOKEN nếu có, trong .env.local lên Vercel, chỉ cho bản chính thức (production).
+// Gửi DATABASE_URL, cùng mã Zalo và Google Sheet nếu có, trong .env.local lên Vercel, chỉ cho bản chính thức (production).
 //   npm run gui-env-vercel -- https://dia-chi-web.vercel.app
 // Có địa chỉ web thì deploy lại và kiểm tra luôn, không có thì chỉ gửi biến.
 // Giá trị đi qua stdin nên không hiện trên màn hình và không nằm trong lịch sử lệnh.
@@ -17,7 +17,7 @@ if (!existsSync('.vercel/project.json')) {
   console.error('Thư mục này chưa nối với project Vercel. Chạy npx vercel link trước.')
   process.exit(1)
 }
-for (const ten of ['DATABASE_URL', 'ZALO_BOT_TOKEN']) {
+for (const ten of ['DATABASE_URL', 'ZALO_BOT_TOKEN', 'SHEET_URL', 'SHEET_MA']) {
   const gt = lay(ten)
   if (!gt) continue
   const r = spawnSync(`npx --yes vercel@latest env add ${ten} --environment production --sensitive --force --yes`, {

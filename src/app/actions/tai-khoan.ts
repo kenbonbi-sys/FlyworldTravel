@@ -16,7 +16,7 @@ export async function dangNhap(_: { loi: string }, f: FormData): Promise<{ loi: 
   const kq = await chay(async () => {
     await moPhien(await tk.kiemTraDangNhap(ten, mk, ip))
     return null
-  })
+  }, 'đăng nhập')
   if (kq) return kq
   redirect('/ve')
 }
@@ -31,7 +31,7 @@ export async function doiMatKhau(cu: string, moi: string) {
     const u = await canQuyen()
     await tk.doiMatKhau(u, String(cu), String(moi), await maPhienHienTai())
     return { xong: true as const }
-  })
+  }, 'đổi mật khẩu')
 }
 
 export async function taoTaiKhoan(hoTen: string, ten: string, vaiTro: string) {
@@ -39,26 +39,26 @@ export async function taoTaiKhoan(hoTen: string, ten: string, vaiTro: string) {
     const r = await tk.taoTaiKhoan(await canQuyen('super_admin'), String(hoTen), String(ten), String(vaiTro))
     refresh()
     return r
-  })
+  }, 'tạo tài khoản')
 }
 export async function datLaiMatKhau(id: number) {
   return chay(async () => {
     const r = await tk.datLaiMatKhau(await canQuyen('super_admin'), Number(id))
     refresh()
     return r
-  })
+  }, 'đặt lại mật khẩu')
 }
 export async function doiVaiTro(id: number, vaiTro: string) {
   return chay(async () => {
     await tk.doiVaiTro(await canQuyen('super_admin'), Number(id), String(vaiTro))
     refresh()
     return { xong: true as const }
-  })
+  }, 'đổi quyền')
 }
 export async function khoaMo(id: number, khoa: boolean) {
   return chay(async () => {
     await tk.khoaMo(await canQuyen('super_admin'), Number(id), khoa === true)
     refresh()
     return { xong: true as const }
-  })
+  }, 'khóa hoặc mở tài khoản')
 }

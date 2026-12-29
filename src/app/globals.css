@@ -537,6 +537,12 @@ dialog::backdrop { animation: hien 0.28s ease-out; background: light-dark(rgb(24
 dialog form.doc { display: grid; gap: 14px; margin-top: 16px; }
 /* Chân hộp thoại: nút chính luôn ở góc dưới bên phải, nút xóa ở góc trái */
 .chan-hop { justify-content: flex-end; margin-top: 20px; }
+.lich-su { max-height: 420px; overflow-y: auto; }
+.lich-su li { padding: 9px 0 10px; border-top: 1px solid var(--border); line-height: 1.45; overflow-wrap: anywhere; }
+.lich-su li:first-child { border-top: 0; }
+.lich-su time { margin-left: 6px; font-size: 13px; color: var(--muted-foreground); white-space: nowrap; }
+.lich-su .doi { font-size: 14px; color: var(--muted-foreground); }
+.lich-su .doi b { color: var(--foreground); }
 .buoc-zalo { display: grid; gap: 4px; margin-top: 10px; padding-left: 20px; list-style: decimal; }
 .ma-zalo { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 68px; margin-top: 12px; padding: 12px 14px 12px 20px; border-radius: 16px; background: var(--muted); box-shadow: var(--khoi-lun); }
 .ma-zalo b { font-size: 28px; font-weight: 600; letter-spacing: 0.14em; line-height: 1.2; user-select: all; }

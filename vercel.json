@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "regions": ["hnd1"]
+  "regions": ["hnd1"],
+  "functions": {
+    "src/app/viec/sao-luu/route.ts": { "experimentalTriggers": [{ "type": "schedule/v1beta" }] }
+  },
+  "schedules": {
+    "sao-luu": { "schedule": "30 1 * * *", "timezone": "Asia/Ho_Chi_Minh", "function": "viec/sao-luu" }
+  }
 }
